@@ -1,0 +1,2784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Redis 零基础系统课 · 30 天从入门到能上手</title>
+<style>
+:root{
+  --red:#D63A2F; --red-d:#A81D13; --red-l:#FBEDEB;
+  --ink:#1b1b1f; --ink2:#3d3d46; --muted:#71717f;
+  --line:#e7e3dc; --bg:#fdfcfa; --panel:#f7f5f0; --card:#ffffff;
+  --code-bg:#17191f; --ok:#1f8a5b; --warn:#b26a00;
+  --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15.5px; line-height:1.75; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--red-d);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{display:flex;min-height:100vh;align-items:flex-start}
+
+/* ---------- sidebar ---------- */
+aside{
+  width:272px;flex:0 0 272px;height:100vh;position:sticky;top:0;
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.brand{padding:22px 20px 14px;border-bottom:1px solid var(--line)}
+.brand h1{font-size:16px;margin:0 0 4px;letter-spacing:.2px}
+.brand .sub{font-size:11.5px;color:var(--muted);font-family:var(--mono);letter-spacing:.4px}
+.prog{padding:14px 20px 10px;border-bottom:1px solid var(--line)}
+.prog .bar{height:6px;background:#e4e0d8;border-radius:99px;overflow:hidden}
+.prog .fill{height:100%;width:0;background:linear-gradient(90deg,var(--red),#f0685a);transition:width .35s ease}
+.prog .lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:7px;font-family:var(--mono)}
+nav{overflow-y:auto;padding:10px 10px 40px;flex:1}
+nav::-webkit-scrollbar{width:8px}
+nav::-webkit-scrollbar-thumb{background:#d9d4ca;border-radius:9px}
+.nav-ch{font-size:11px;letter-spacing:.8px;color:#9a958b;text-transform:uppercase;padding:14px 12px 5px;font-weight:700}
+nav a{
+  display:flex;gap:8px;align-items:flex-start;
+  padding:6px 11px;border-radius:7px;font-size:13.3px;color:var(--ink2);
+  text-decoration:none;line-height:1.45;
+}
+nav a:hover{background:#eeeae2;text-decoration:none}
+nav a.on{background:var(--red);color:#fff}
+nav a .tick{font-size:11px;color:var(--ok);opacity:0;flex:0 0 auto;margin-top:3px}
+nav a.done .tick{opacity:1}
+nav a.on .tick{color:#ffd9d4}
+nav a.on.done .tick{opacity:1}
+.mobile-only{display:none}
+
+/* ---------- main ---------- */
+main{flex:1;min-width:0;padding:44px clamp(20px,5vw,72px) 100px;max-width:1080px}
+.page{display:none;animation:fade .25s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.kicker{font-size:11.5px;font-family:var(--mono);letter-spacing:1.4px;color:var(--red);text-transform:uppercase;margin-bottom:10px}
+h2{font-size:30px;line-height:1.25;margin:0 0 14px;letter-spacing:-.4px}
+h3{font-size:19px;margin:34px 0 10px;letter-spacing:-.2px}
+h4{font-size:15.5px;margin:22px 0 6px}
+p{margin:0 0 13px;color:var(--ink2)}
+ul,ol{margin:0 0 14px;padding-left:22px;color:var(--ink2)}
+li{margin:4px 0}
+strong{color:var(--ink);font-weight:650}
+code.inline{font-family:var(--mono);font-size:.88em;background:#f1eee7;border:1px solid #e6e1d7;padding:1px 5px;border-radius:4px;color:#a3291f;white-space:nowrap}
+
+.lead{font-size:17px;color:var(--ink2);line-height:1.7;margin-bottom:26px}
+
+/* boxes */
+.box{border:1px solid var(--line);border-radius:11px;padding:16px 18px;margin:18px 0;background:var(--card)}
+.box .bt{font-size:12px;font-family:var(--mono);letter-spacing:.8px;font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.box p:last-child{margin-bottom:0}
+.box.tip{background:#f2f8f4;border-color:#cfe6d7}
+.box.tip .bt{color:var(--ok)}
+.box.warn{background:#fdf6ec;border-color:#f0dfc2}
+.box.warn .bt{color:var(--warn)}
+.box.trap{background:var(--red-l);border-color:#f2cfc9}
+.box.trap .bt{color:var(--red-d)}
+.box.why{background:#f4f2fb;border-color:#dfd9f2}
+.box.why .bt{color:#5b45a8}
+
+/* code */
+pre{
+  background:var(--code-bg);color:#e8e6e3;border-radius:10px;
+  padding:15px 18px;overflow-x:auto;font-family:var(--mono);
+  font-size:12.8px;line-height:1.65;margin:12px 0 18px;position:relative;
+}
+pre .c{color:#7d8896;font-style:italic}
+pre .k{color:#ff9d8a}
+pre .s{color:#9bdca4}
+pre .n{color:#8fc7ff}
+pre .p{color:#c7a2f5}
+.codewrap{position:relative}
+.codewrap .copy{
+  position:absolute;top:8px;right:8px;background:#2c2f38;color:#b9bec8;border:1px solid #3d414c;
+  font-size:10.5px;font-family:var(--mono);padding:3px 8px;border-radius:5px;cursor:pointer;opacity:0;transition:.15s;
+}
+.codewrap:hover .copy{opacity:1}
+.codewrap .copy:hover{background:#3a3e49;color:#fff}
+.codewrap .copy.ok{background:var(--ok);border-color:var(--ok);color:#fff;opacity:1}
+
+/* tables */
+table{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:13.6px}
+th{text-align:left;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);
+   border-bottom:2px solid var(--line);padding:8px 10px;font-weight:700;background:#faf8f4}
+td{padding:8px 10px;border-bottom:1px solid #efece5;vertical-align:top;color:var(--ink2)}
+tr:hover td{background:#fbf9f5}
+td code,th code{font-family:var(--mono);font-size:12.4px;color:#a3291f}
+
+/* big numbers */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0 30px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 15px}
+.stat b{display:block;font-size:24px;line-height:1.1;letter-spacing:-.5px;color:var(--red-d)}
+.stat span{font-size:11.5px;color:var(--muted);font-family:var(--mono);letter-spacing:.3px}
+
+/* cards grid */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.mini h5{margin:0 0 5px;font-size:13.5px}
+.mini p{margin:0;font-size:12.8px;color:var(--muted);line-height:1.6}
+
+/* lesson footer */
+.donebar{display:flex;justify-content:space-between;align-items:center;gap:14px;
+  margin-top:42px;padding-top:18px;border-top:1px solid var(--line)}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:8px;
+  padding:8px 15px;font-size:13px;cursor:pointer;font-family:inherit;transition:.15s}
+.btn:hover{border-color:#cfc8bb;background:#faf8f4}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:var(--red-d)}
+.btn.is-done{background:#eef7f1;border-color:#bfe0cc;color:var(--ok)}
+.btn.is-done.primary{background:var(--ok);border-color:var(--ok);color:#fff}
+.pager{display:flex;gap:8px}
+
+/* ---------- playground ---------- */
+.pg{border:1px solid #2a2d34;border-radius:12px;overflow:hidden;margin:18px 0;background:var(--code-bg);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.pg-head{display:flex;align-items:center;gap:8px;padding:9px 13px;background:#1f2229;border-bottom:1px solid #2c3038}
+.dot{width:9px;height:9px;border-radius:50%}
+.pg-title{font-family:var(--mono);font-size:11px;color:#8b93a1;letter-spacing:.5px;margin-left:6px}
+.pg-head .sp{flex:1}
+.pg-head button{background:#2b2f38;border:1px solid #3a3e48;color:#aab1bd;font-size:10.5px;
+  font-family:var(--mono);padding:3px 9px;border-radius:5px;cursor:pointer}
+.pg-head button:hover{color:#fff;background:#343945}
+.pg-out{height:290px;overflow-y:auto;padding:12px 14px;font-family:var(--mono);font-size:12.6px;line-height:1.62;color:#d7dbe2}
+.pg-out::-webkit-scrollbar{width:8px}
+.pg-out::-webkit-scrollbar-thumb{background:#3a3e48;border-radius:8px}
+.pg-out .cmd{color:#e8e6e3}
+.pg-out .cmd .pr{color:#5fb37a}
+.pg-out .int{color:#8fc7ff}
+.pg-out .str{color:#e8d9a0}
+.pg-out .nil{color:#7d8896}
+.pg-out .err{color:#ff8a7a}
+.pg-out .hint{color:#6f7885;font-style:italic}
+.pg-in{display:flex;align-items:center;gap:8px;border-top:1px solid #2c3038;padding:8px 12px;background:#1b1e24}
+.pg-in .pr{color:#5fb37a;font-family:var(--mono);font-size:12.6px;white-space:nowrap}
+.pg-in input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-family:var(--mono);font-size:12.9px;padding:3px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.chip{font-family:var(--mono);font-size:11.5px;background:#f1eee7;border:1px solid #e5e0d5;
+  color:#5a5348;border-radius:6px;padding:4px 9px;cursor:pointer}
+.chip:hover{background:var(--red-l);border-color:#f0c9c3;color:var(--red-d)}
+
+/* quiz */
+details{border:1px solid var(--line);border-radius:9px;padding:11px 15px;margin:9px 0;background:var(--card)}
+details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink);list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"Q ";font-family:var(--mono);color:var(--red);font-size:11px}
+details[open] summary{margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+details p{font-size:13.8px;margin:0}
+
+/* plan table */
+.plan td:first-child{font-family:var(--mono);font-size:12px;color:var(--red-d);white-space:nowrap}
+
+@media(max-width:980px){
+  .wrap{flex-direction:column}
+  aside{position:static;width:100%;flex:none;height:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}
+  nav{max-height:230px}
+  main{padding:26px 20px 70px;max-width:100%}
+  .stats{grid-template-columns:1fr 1fr}
+  .grid2,.grid3{grid-template-columns:1fr}
+  h2{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside>
+  <div class="brand">
+    <h1>Redis 零基础系统课</h1>
+    <div class="sub">30 DAYS · ZERO TO SHIP</div>
+  </div>
+  <div class="prog">
+    <div class="bar"><div class="fill" id="pFill"></div></div>
+    <div class="lbl"><span id="pTxt">0 / 30 节</span><span id="pPct">0%</span></div>
+  </div>
+  <nav id="nav"></nav>
+</aside>
+<main id="main">
+
+<!-- ============ HOME ============ -->
+<section class="page on" id="home" data-ch="开始" data-title="课程说明">
+  <div class="kicker">RD · REDIS · 2026</div>
+  <h2>把 Redis 真正用起来，而不是背八股</h2>
+  <p class="lead">这门课假设你<strong>完全没碰过 Redis</strong>：不需要会 Docker，不需要买服务器，甚至不需要先装 Redis。打开这一页，你就能开始敲第一条命令。</p>
+
+  <div class="stats">
+    <div class="stat"><b>6</b><span>CHAPTERS</span></div>
+    <div class="stat"><b>30</b><span>LESSONS</span></div>
+    <div class="stat"><b>60+</b><span>COMMANDS</span></div>
+    <div class="stat"><b>0</b><span>INSTALL REQUIRED</span></div>
+  </div>
+
+  <h3>这门课怎么用</h3>
+  <div class="grid3">
+    <div class="mini"><h5>1 · 先动手</h5><p>每节都有一个能直接敲命令的练习台，先看到结果，再理解为什么。</p></div>
+    <div class="mini"><h5>2 · 再建模型</h5><p>五种数据结构各配一个真实业务场景，让"选型"变成肌肉记忆。</p></div>
+    <div class="mini"><h5>3 · 最后上生产</h5><p>缓存三问、分布式锁、限流、持久化与集群，按上线标准讲。</p></div>
+  </div>
+
+  <h3>你会学到什么</h3>
+  <table>
+    <tr><th style="width:92px">阶段</th><th>目标</th><th style="width:118px">验收标准</th></tr>
+    <tr><td>第 0–1 章</td><td>跑起来 + 五种数据结构</td><td>能不看笔记写出 20 条常用命令</td></tr>
+    <tr><td>第 2–3 章</td><td>Key 管理、持久化、高可用</td><td>能解释 Redis 挂了数据会不会丢</td></tr>
+    <tr><td>第 4 章</td><td>在 Python / Node 里用 Redis</td><td>能写出带缓存的接口</td></tr>
+    <tr><td>第 5–6 章</td><td>实战场景 + 上线加固</td><td>能实现排行榜、分布式锁、限流</td></tr>
+  </table>
+
+  <div class="box tip">
+    <div class="bt">先记住一句话</div>
+    <p>Redis 是<strong>内存里的键值数据库</strong>。"缓存"只是它最流行的一种用法，不是它的定义。把它当数据库看，你才不会在持久化、容量、一致性上踩坑。</p>
+  </div>
+
+  <h3>本机环境说明</h3>
+  <p>我检查了你的电脑：有 Python 3.13 和 Node 22，但<strong>没有 Redis 服务，也没有 Docker</strong>。所以课程里给了三条零门槛路线，第 0.2 节会详细讲。最省事的做法是：先用本页内置的练习台把命令练熟，等要写代码时再装一个真的服务。</p>
+
+  <div class="donebar">
+    <button class="btn primary" onclick="go('c0-1')">开始第 0 章 →</button>
+  </div>
+</section>
+
+<!-- ============ CH0 ============ -->
+<section class="page" id="c0-1" data-ch="第 0 章 · 先跑起来" data-title="Redis 到底是什么">
+  <div class="kicker">第 0 章 · 01</div>
+  <h2>Redis 到底是什么</h2>
+  <p class="lead">Redis = <strong>RE</strong>mote <strong>D</strong>ictionary <strong>S</strong>erver，远程字典服务器。2009 年由 Salvatore Sanfilippo（antirez）发布，用 C 写的开源项目。</p>
+
+  <p>拆开这三个词就理解了它的本质：</p>
+  <table>
+    <tr><th style="width:110px">词</th><th>含义</th><th>落到现实</th></tr>
+    <tr><td><strong>Remote</strong></td><td>通过网络访问</td><td>你的程序连 <code>127.0.0.1:6379</code></td></tr>
+    <tr><td><strong>Dictionary</strong></td><td>键值对，key → value</td><td><code>SET user:1 "小明"</code></td></tr>
+    <tr><td><strong>Server</strong></td><td>独立进程提供服务</td><td>一个 6379 端口，多个客户端共享</td></tr>
+  </table>
+
+  <h3>它和 MySQL 不是替代关系</h3>
+  <p>新手最爱问"有了 MySQL 为什么还要 Redis"。答案不在"谁更强"，而在<strong>数据放在哪、访问有多快</strong>：</p>
+  <div class="grid2">
+    <div class="mini"><h5>MySQL（磁盘）</h5><p>数据落在磁盘，一次查询约 1–10 毫秒。擅长：事务、复杂查询、数据不能丢。</p></div>
+    <div class="mini"><h5>Redis（内存）</h5><p>数据在内存，一次读写约 0.1 毫秒，快 10–100 倍。擅长：高频读、临时状态、计数、排行。</p></div>
+  </div>
+  <p>典型架构是<strong>两层</strong>：请求先问 Redis，命中就直接返回；没命中再查 MySQL，顺手把结果写回 Redis。这就是"缓存"，第 4 章会展开。</p>
+
+  <h3>为什么它这么快</h3>
+  <ul>
+    <li><strong>纯内存操作</strong>：不碰磁盘，省掉 IO 等待。</li>
+    <li><strong>命令执行是单线程</strong>：没有锁竞争、没有线程切换，反而更快。<em>（注意：6.0 起网络读写用了多线程，但"执行命令"这一环仍然是单线程，所以不存在并发写冲突。）</em></li>
+    <li><strong>IO 多路复用</strong>：一个线程用 epoll 同时盯上万条连接。</li>
+    <li><strong>数据结构经过极致优化</strong>：小对象用 listpack / intset 紧凑存储，大结构才升级成哈希表、跳表。</li>
+  </ul>
+
+  <div class="box why">
+    <div class="bt">单线程的三个直接推论</div>
+    <p>① 一条命令要么全做完、要么不做，天然原子——所以 <code>INCR</code> 不会有并发问题。<br>
+    ② 一条慢命令会卡住所有人——所以 <code>KEYS *</code> 在生产上是事故。<br>
+    ③ 不要指望用多核压榨单实例，要扩就开多个实例或上 Cluster。</p>
+  </div>
+
+  <h3>它到底能干什么</h3>
+  <table>
+    <tr><th style="width:130px">场景</th><th>用什么</th></tr>
+    <tr><td>缓存热点数据</td><td>String（存 JSON / 序列化对象）</td></tr>
+    <tr><td>计数器、点赞数</td><td><code>INCR</code> / <code>HINCRBY</code></td></tr>
+    <tr><td>排行榜</td><td>ZSet</td></tr>
+    <tr><td>分布式锁</td><td><code>SET key val NX PX 30000</code></td></tr>
+    <tr><td>限流</td><td><code>INCR</code> + <code>EXPIRE</code> 或 Lua</td></tr>
+    <tr><td>消息队列（轻量）</td><td>List / Stream</td></tr>
+    <tr><td>签到、在线状态</td><td>Bitmap</td></tr>
+    <tr><td>UV 统计</td><td>HyperLogLog</td></tr>
+    <tr><td>附近的人</td><td>GEO</td></tr>
+  </table>
+
+  <div class="box trap">
+    <div class="bt">三个新手最容易误解的点</div>
+    <p>① <strong>Redis 也能持久化</strong>（RDB / AOF），不是"一断电全没"。<br>
+    ② <strong>它不是纯缓存</strong>，可以当主库用（虽然多数人不这么干）。<br>
+    ③ <strong>它默认没有密码</strong>，暴露公网等于把数据库送人，第 6 章会讲怎么锁。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c0-1',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('home')">← 目录</button><button class="btn primary" onclick="go('c0-2')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c0-2" data-ch="第 0 章 · 先跑起来" data-title="装起来（三条路线）">
+  <div class="kicker">第 0 章 · 02</div>
+  <h2>装起来：三条路线，选一条</h2>
+  <p class="lead">没有 Redis 也能学，但最终你要连一个"真的"。按省事程度从高到低给你排好了。</p>
+
+  <h3>路线 A · 本页练习台（0 秒，推荐先玩）</h3>
+  <p>我在这份文档里内置了一个 Redis 模拟器，支持 String / Hash / List / Set / ZSet 和过期时间。往下翻到任意一节的练习台，或者直接点<a onclick="go('c0-3')" style="cursor:pointer">这里</a>。它不能替代真实服务（没有持久化、没有集群），但足够你把 60 条命令练成肌肉记忆。</p>
+
+  <h3>路线 B · 云上免费实例（3 分钟，最推荐正式练手）</h3>
+  <p>Redis 官方提供免费层，30MB 内存，够学习用，不用装任何东西：</p>
+  <ol>
+    <li>打开 <code>redis.io/cloud</code>，注册账号（免费）。</li>
+    <li>创建数据库时选 <strong>Free / Essentials</strong> 套餐，区域随便选近的。</li>
+    <li>创建完拿到 <strong>Public endpoint</strong>（形如 <code>redis-12345.c1.ap-southeast-1-1.ec2.cloud.redislabs.com:12345</code>）和密码。</li>
+    <li>装个客户端连上去：<code>redis-cli -h &lt;host&gt; -p &lt;port&gt; -a &lt;password&gt; --tls</code></li>
+  </ol>
+  <div class="box warn">
+    <div class="bt">注意</div>
+    <p>云实例默认开 TLS，<code>redis-cli</code> 要加 <code>--tls</code>；Python 端要写 <code>ssl=True</code>。第一次连不上，九成是漏了这个。</p>
+  </div>
+
+  <h3>路线 C · 本机装（要长期用就装这个）</h3>
+  <p><strong>Windows 用户有三个选择：</strong></p>
+  <table>
+    <tr><th style="width:150px">方式</th><th>优点</th><th>缺点</th></tr>
+    <tr><td>Docker Desktop</td><td>一条命令搞定，版本最新</td><td>要装 Docker，占资源</td></tr>
+    <tr><td>Memurai</td><td>Windows 原生服务，装完即用</td><td>免费版功能有限</td></tr>
+    <tr><td>WSL2 + apt</td><td>最接近生产环境</td><td>要开 WSL（你机器目前被策略拦了）</td></tr>
+  </table>
+
+  <p>装了 Docker 的话，启动就一行：</p>
+  <pre><code>docker run -d --name redis -p 6379:6379 redis:8 redis-server --save 60 1 --loglevel warning</code></pre>
+  <p>然后进容器敲命令：</p>
+  <pre><code>docker exec -it redis redis-cli
+127.0.0.1:6379&gt; PING
+PONG</code></pre>
+
+  <p>macOS / Linux 更简单：</p>
+  <pre><code><span class="c"># macOS</span>
+brew install redis &amp;&amp; brew services start redis
+
+<span class="c"># Ubuntu / Debian</span>
+sudo apt update &amp;&amp; sudo apt install -y redis-server
+sudo systemctl enable --now redis-server</code></pre>
+
+  <div class="box tip">
+    <div class="bt">验证装好了</div>
+    <p>终端执行 <code>redis-cli ping</code>，返回 <code>PONG</code> 就成功。返回 <code>Could not connect</code> 说明服务没起来，先查进程再看端口。</p>
+  </div>
+
+  <h3>顺便装个可视化工具</h3>
+  <p><strong>Redis Insight</strong>（官方免费）值得装：左侧树状看 key，右侧看 value、TTL、内存占用，还能直接跑命令。新手建立"数据长什么样"的心智模型，比纯命令行快得多。</p>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c0-2',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c0-1')">← 上一节</button><button class="btn primary" onclick="go('c0-3')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c0-3" data-ch="第 0 章 · 先跑起来" data-title="第一条命令与 RESP">
+  <div class="kicker">第 0 章 · 03</div>
+  <h2>第一条命令，和它背后的协议</h2>
+  <p class="lead">Redis 的命令非常"英语"：动词 + key + 参数。<code>SET</code> 是写，<code>GET</code> 是读，<code>DEL</code> 是删。</p>
+
+  <div class="chips">
+    <span class="chip" onclick="runChip('PING')">PING</span>
+    <span class="chip" onclick="runChip('SET user:1:name 小明')">SET user:1:name 小明</span>
+    <span class="chip" onclick="runChip('GET user:1:name')">GET user:1:name</span>
+    <span class="chip" onclick="runChip('EXISTS user:1:name')">EXISTS</span>
+    <span class="chip" onclick="runChip('TTL user:1:name')">TTL</span>
+    <span class="chip" onclick="runChip('DEL user:1:name')">DEL</span>
+  </div>
+
+  <div class="pg" data-pg="1">
+    <div class="pg-head"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+      <span class="pg-title">redis-cli · 内置练习台</span><span class="sp"></span>
+      <button onclick="seedDemo(this)">载入示例数据</button><button onclick="clearOut(this)">清屏</button>
+    </div>
+    <div class="pg-out"></div>
+    <div class="pg-in"><span class="pr">127.0.0.1:6379&gt;</span><input placeholder="输入命令后回车，↑ 可翻历史" spellcheck="false"></div>
+  </div>
+
+  <h3>看懂返回值</h3>
+  <table>
+    <tr><th style="width:150px">返回</th><th>含义</th></tr>
+    <tr><td><code>OK</code></td><td>简单字符串，命令成功</td></tr>
+    <tr><td><code>"小明"</code></td><td>批量字符串，真正的值</td></tr>
+    <tr><td><code>(integer) 1</code></td><td>整数结果，比如 <code>EXISTS</code> 命中几个 key</td></tr>
+    <tr><td><code>(nil)</code></td><td>不存在 / 没有值</td></tr>
+    <tr><td><code>1) "a"</code> <code>2) "b"</code></td><td>数组，按序号列出</td></tr>
+    <tr><td><code>(error) WRONGTYPE ...</code></td><td>类型不对，比如拿 Hash 当 String 读</td></tr>
+  </table>
+
+  <h3>底层说的是 RESP</h3>
+  <p>客户端和服务端之间不是发纯文本，而是一套叫 <strong>RESP</strong>（REdis Serialization Protocol）的协议。它极其简单：第一个字节表示类型，后面跟内容，以 <code>\r\n</code> 结尾。</p>
+  <pre><code><span class="c"># 你敲的</span>
+SET name Tom
+
+<span class="c"># 实际发出的（* 数组，$ 批量字符串）</span>
+*3\r\n$3\r\nSET\r\n$4\r\nname\r\n$3\r\nTom\r\n
+
+<span class="c"># 服务端回的（+ 简单字符串）</span>
++OK\r\n</code></pre>
+  <p>理解这点有两个好处：① 看到 <code>MOVED</code>、<code>ASK</code> 这类前缀不会懵；② 自己写客户端时知道怎么解析。Redis 6.0 起支持 <strong>RESP3</strong>，增加 Map、Set、Boolean 等类型，客户端协议里写 <code>protocol=3</code> 即可。</p>
+
+  <div class="box tip">
+    <div class="bt">关于 6379 这个端口</div>
+    <p>它不是随机的。作者 antirez 把意大利歌手 Alessia Merz 的名字按老式手机 T9 键盘映射，得到 6379。程序员的浪漫。</p>
+  </div>
+
+  <h3>默认有 16 个库，但别用</h3>
+  <p><code>SELECT 0</code> 到 <code>SELECT 15</code> 可以切库，这是历史设计。<strong>生产上请只用 db0</strong>：Cluster 模式只有 db0，而且多库会让"这个 key 到底在哪"变成维护灾难。要隔离业务，用 key 前缀。</p>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c0-3',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c0-2')">← 上一节</button><button class="btn primary" onclick="go('c1-1')">进入第 1 章 →</button></div>
+  </div>
+</section>
+
+<!-- ============ CH1 ============ -->
+<section class="page" id="c1-1" data-ch="第 1 章 · 五种数据结构" data-title="String：不只是字符串">
+  <div class="kicker">第 1 章 · 01</div>
+  <h2>String：最基础，却扛起半边天</h2>
+  <p class="lead">String 能存文本、数字、JSON、甚至图片二进制。上限 <strong>512MB</strong>，但超过 10KB 就该考虑拆了。</p>
+
+  <h3>基础读写</h3>
+  <div class="chips">
+    <span class="chip" onclick="runChip('SET site https://redis.io')">SET</span>
+    <span class="chip" onclick="runChip('GET site')">GET</span>
+    <span class="chip" onclick="runChip('APPEND site /docs')">APPEND</span>
+    <span class="chip" onclick="runChip('STRLEN site')">STRLEN</span>
+    <span class="chip" onclick="runChip('GETRANGE site 0 4')">GETRANGE</span>
+    <span class="chip" onclick="runChip('MSET a 1 b 2')">MSET</span>
+    <span class="chip" onclick="runChip('MGET a b c')">MGET</span>
+  </div>
+  <div class="pg" data-pg="1">
+    <div class="pg-head"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+      <span class="pg-title">redis-cli · String</span><span class="sp"></span>
+      <button onclick="seedDemo(this)">载入示例数据</button><button onclick="clearOut(this)">清屏</button>
+    </div>
+    <div class="pg-out"></div>
+    <div class="pg-in"><span class="pr">127.0.0.1:6379&gt;</span><input placeholder="试试 SET / GET / APPEND" spellcheck="false"></div>
+  </div>
+
+  <h3>SET 的四个参数，决定了 80% 的用法</h3>
+  <table>
+    <tr><th style="width:110px">参数</th><th>作用</th><th>典型场景</th></tr>
+    <tr><td><code>EX 秒</code></td><td>设置过期时间</td><td>缓存 60 秒</td></tr>
+    <tr><td><code>NX</code></td><td>key 不存在才写</td><td>分布式锁、防重复提交</td></tr>
+    <tr><td><code>XX</code></td><td>key 存在才写</td><td>只更新已有缓存</td></tr>
+    <tr><td><code>KEEPTTL</code></td><td>保留原有过期时间</td><td>更新值但不续命</td></tr>
+  </table>
+  <pre><code><span class="c"># 缓存 60 秒</span>
+SET article:1001 "{...json...}" EX 60
+
+<span class="c"># 只在 key 不存在时写入 —— 这就是分布式锁的地基</span>
+SET lock:order:888 "uuid-abc" NX PX 30000
+
+<span class="c"># 更新值，但保留原来的过期时间</span>
+SET article:1001 "{...new...}" KEEPTTL</code></pre>
+
+  <h3>计数器：为什么 INCR 是原子的</h3>
+  <pre><code>INCR page:home:views        <span class="c"># 1 → 2 → 3，没有就自动从 0 开始</span>
+INCRBY page:home:views 10   <span class="c"># 一次加 10</span>
+DECR stock:1001             <span class="c"># 减 1</span></code></pre>
+  <p>因为命令执行是单线程的：读、加、写这三步不会被别的命令插进来。所以<strong>不需要加锁，也不会丢计数</strong>。这是 Redis 最常被低估的能力。</p>
+  <div class="box trap">
+    <div class="bt">坑</div>
+    <p><code>INCR</code> 只对能解析成 64 位整数的值有效。存了 <code>"1.5"</code> 或 <code>"abc"</code> 会直接报 <code>ERR value is not an integer</code>。要存小数用 <code>INCRBYFLOAT</code>。</p>
+  </div>
+
+  <h3>三个高频实战模式</h3>
+  <div class="grid2">
+    <div class="mini"><h5>① 存对象（不推荐）</h5><p><code>SET user:1 "{json}"</code>。简单，但改一个字段要读出来、改、写回去，并发下会互相覆盖。</p></div>
+    <div class="mini"><h5>② 防重复提交</h5><p><code>SET order:lock:888 1 NX EX 10</code>。返回 OK 才继续，返回 nil 说明正在处理。</p></div>
+  </div>
+  <p>存对象更好的方式是下一节的 Hash。而如果只是缓存整块 JSON（不需要改字段），String 反而是对的——序列化一次就够，读出来直接用。</p>
+
+  <h3>常用命令速记</h3>
+  <table>
+    <tr><th style="width:170px">命令</th><th>说明</th></tr>
+    <tr><td><code>SET / GET / DEL</code></td><td>写、读、删</td></tr>
+    <tr><td><code>SETNX / SET key v NX</code></td><td>不存在才写（优先用后者，能带过期时间）</td></tr>
+    <tr><td><code>MSET / MGET</code></td><td>批量写、批量读（减少网络往返）</td></tr>
+    <tr><td><code>INCR / DECR / INCRBY</code></td><td>原子加减</td></tr>
+    <tr><td><code>APPEND / STRLEN / GETRANGE</code></td><td>追加、长度、截取</td></tr>
+    <tr><td><code>GETDEL / GETEX</code></td><td>读后删、读后改过期时间（6.2+）</td></tr>
+  </table>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c1-1',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c0-3')">← 上一节</button><button class="btn primary" onclick="go('c1-2')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c1-2" data-ch="第 1 章 · 五种数据结构" data-title="Hash：存对象的最佳姿势">
+  <div class="kicker">第 1 章 · 02</div>
+  <h2>Hash：一个 key 里装一张表</h2>
+  <p class="lead">Hash 是"字段 → 值"的映射。存用户资料、商品属性这类对象，比 String 存 JSON 更省内存、更能局部更新。</p>
+
+  <div class="chips">
+    <span class="chip" onclick="runChip('HSET user:1 name 小明 age 18 city 深圳')">HSET</span>
+    <span class="chip" onclick="runChip('HGET user:1 name')">HGET</span>
+    <span class="chip" onclick="runChip('HGETALL user:1')">HGETALL</span>
+    <span class="chip" onclick="runChip('HINCRBY user:1 age 1')">HINCRBY</span>
+    <span class="chip" onclick="runChip('HKEYS user:1')">HKEYS</span>
+    <span class="chip" onclick="runChip('HDEL user:1 city')">HDEL</span>
+    <span class="chip" onclick="runChip('HLEN user:1')">HLEN</span>
+  </div>
+  <div class="pg" data-pg="1">
+    <div class="pg-head"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+      <span class="pg-title">redis-cli · Hash</span><span class="sp"></span>
+      <button onclick="seedDemo(this)">载入示例数据</button><button onclick="clearOut(this)">清屏</button>
+    </div>
+    <div class="pg-out"></div>
+    <div class="pg-in"><span class="pr">127.0.0.1:6379&gt;</span><input placeholder="试试 HSET / HGETALL" spellcheck="false"></div>
+  </div>
+
+  <h3>为什么对象要用 Hash</h3>
+  <table>
+    <tr><th style="width:150px">对比项</th><th>String 存 JSON</th><th>Hash</th></tr>
+    <tr><td>改一个字段</td><td>读出整个 JSON → 改 → 写回（有覆盖风险）</td><td><code>HSET user:1 age 19</code> 一步到位</td></tr>
+    <tr><td>读一个字段</td><td>要反序列化全部</td><td><code>HGET user:1 name</code> 只取需要的</td></tr>
+    <tr><td>内存</td><td>需存完整 JSON 字符串</td><td>字段少时用 listpack，非常紧凑</td></tr>
+    <tr><td>整体读取</td><td>一次 GET 拿到全部</td><td><code>HGETALL</code> 拿全部（字段多时慢）</td></tr>
+  </table>
+  <p>经验法则：<strong>对象字段少于 100 个、且需要单独读写某些字段 → 用 Hash</strong>；只是整块缓存一个接口响应 → 用 String 存 JSON 更直接。</p>
+
+  <div class="box why">
+    <div class="bt">底层小知识</div>
+    <p>字段少时 Hash 用 <code>listpack</code>（连续内存，极省）；字段超过 <code>hash-max-listpack-entries</code>（默认 128）或单个值超过 <code>hash-max-listpack-value</code>（默认 64 字节）就转成 <code>hashtable</code>。<code>OBJECT ENCODING user:1</code> 可以看当前编码。</p>
+  </div>
+
+  <h3>实战：购物车</h3>
+  <pre><code><span class="c"># 用户 1001 的购物车：商品 ID → 数量</span>
+HSET cart:1001 2001 2 2002 1
+HINCRBY cart:1001 2001 1     <span class="c"># 再加一个</span>
+HGETALL cart:1001            <span class="c"># 看整车</span>
+HDEL cart:1001 2002          <span class="c"># 删掉某件</span>
+HLEN cart:1001               <span class="c"># 几件商品</span></code></pre>
+  <p>为什么不用 String 存一整块？因为"加一件商品"变成了读全车→改→写回，两个请求同时加就会丢一件。Hash 的 <code>HINCRBY</code> 是原子的，天然没这问题。</p>
+
+  <div class="box trap">
+    <div class="bt">坑：Hash 不能给单个字段设过期</div>
+    <p>过期时间只能设在 key 上，整个 Hash 一起过期。要做"字段级 TTL"（比如每件商品的优惠到期时间），只能自己存一个时间戳字段，读取时判断。（Redis 8.12 新增了 <code>SEXPIRE</code> 支持集合成员级过期，但那是新特性，老版本没有。）</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c1-2',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c1-1')">← 上一节</button><button class="btn primary" onclick="go('c1-3')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c1-3" data-ch="第 1 章 · 五种数据结构" data-title="List：队列与栈">
+  <div class="kicker">第 1 章 · 03</div>
+  <h2>List：两头都能进出的链表</h2>
+  <p class="lead">List 是有序、可重复的列表。左进右出就是队列，左进左出就是栈。底层是 quicklist（链表套 listpack）。</p>
+
+  <div class="chips">
+    <span class="chip" onclick="runChip('RPUSH queue:mail a b c')">RPUSH</span>
+    <span class="chip" onclick="runChip('LRANGE queue:mail 0 -1')">LRANGE 0 -1</span>
+    <span class="chip" onclick="runChip('LPUSH queue:mail z')">LPUSH</span>
+    <span class="chip" onclick="runChip('LPOP queue:mail')">LPOP</span>
+    <span class="chip" onclick="runChip('RPOP queue:mail')">RPOP</span>
+    <span class="chip" onclick="runChip('LLEN queue:mail')">LLEN</span>
+    <span class="chip" onclick="runChip('LTRIM queue:mail 0 1')">LTRIM</span>
+  </div>
+  <div class="pg" data-pg="1">
+    <div class="pg-head"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+      <span class="pg-title">redis-cli · List</span><span class="sp"></span>
+      <button onclick="seedDemo(this)">载入示例数据</button><button onclick="clearOut(this)">清屏</button>
+    </div>
+    <div class="pg-out"></div>
+    <div class="pg-in"><span class="pr">127.0.0.1:6379&gt;</span><input placeholder="试试 RPUSH / LRANGE / LPOP" spellcheck="false"></div>
+  </div>
+
+  <h3>方向决定结构</h3>
+  <table>
+    <tr><th style="width:170px">组合</th><th>等价于</th><th>用途</th></tr>
+    <tr><td><code>RPUSH</code> + <code>LPOP</code></td><td>先进先出（FIFO）队列</td><td>任务队列、消息队列</td></tr>
+    <tr><td><code>LPUSH</code> + <code>LPOP</code></td><td>后进先出（LIFO）栈</td><td>浏览历史、撤销操作</td></tr>
+    <tr><td><code>LPUSH</code> + <code>LTRIM</code></td><td>固定长度列表</td><td>最新 100 条动态</td></tr>
+  </table>
+
+  <h3>阻塞版：别用轮询</h3>
+  <pre><code><span class="c"># 消费者：没数据就阻塞等 5 秒，而不是 while(true) 狂查</span>
+BRPOP queue:mail 5
+
+<span class="c"># 一次推多个，原子</span>
+RPUSH queue:mail "job1" "job2"
+
+<span class="c"># 只保留最新 100 条（配合 LPUSH 做时间线）</span>
+LPUSH feed:1001 "post:9001"
+LTRIM feed:1001 0 99</code></pre>
+  <p><code>BRPOP</code> 会在有元素时立刻返回，超时返回 nil。用阻塞命令能把空轮询的 CPU 和连接开销降到零。</p>
+
+  <div class="box trap">
+    <div class="bt">用 List 当消息队列的四个硬伤</div>
+    <p>① <strong>没有 ACK</strong>：<code>LPOP</code> 出来就没了，消费者崩了这条消息就丢。<br>
+    ② <strong>没有消费组</strong>：多个消费者只是抢，做不到"每人一份"。<br>
+    ③ <strong>没有回溯</strong>：读过的读不回来。<br>
+    ④ <strong>不能按 ID 查</strong>。<br>
+    真要可靠队列，用 <strong>Stream</strong>（第 5 章）或专业的 Kafka / RocketMQ。List 适合"丢了也不心疼"的轻量场景。</p>
+  </div>
+
+  <h3>其他常用</h3>
+  <table>
+    <tr><th style="width:190px">命令</th><th>说明</th></tr>
+    <tr><td><code>LINDEX key i</code></td><td>按下标取（0 开始，-1 是最后一个）</td></tr>
+    <tr><td><code>LSET key i v</code></td><td>按下标改</td></tr>
+    <tr><td><code>LREM key count v</code></td><td>删除指定值，count 控制方向和数量</td></tr>
+    <tr><td><code>LTRIM key start stop</code></td><td>只保留区间，其余删掉</td></tr>
+    <tr><td><code>LMOVE src dst LEFT RIGHT</code></td><td>原子地把元素从一个列表搬到另一个（做可靠队列的常用技巧）</td></tr>
+  </table>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c1-3',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c1-2')">← 上一节</button><button class="btn primary" onclick="go('c1-4')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c1-4" data-ch="第 1 章 · 五种数据结构" data-title="Set：去重与集合运算">
+  <div class="kicker">第 1 章 · 04</div>
+  <h2>Set：自动去重的无序集合</h2>
+  <p class="lead">Set 保证元素唯一、无序，并且支持交集、并集、差集——这三个运算能解决很多"看起来要写代码"的问题。</p>
+
+  <div class="chips">
+    <span class="chip" onclick="runChip('SADD tag:post:1 redis db cache')">SADD</span>
+    <span class="chip" onclick="runChip('SMEMBERS tag:post:1')">SMEMBERS</span>
+    <span class="chip" onclick="runChip('SISMEMBER tag:post:1 redis')">SISMEMBER</span>
+    <span class="chip" onclick="runChip('SADD tag:post:2 redis queue')">SADD 第二篇</span>
+    <span class="chip" onclick="runChip('SINTER tag:post:1 tag:post:2')">SINTER</span>
+    <span class="chip" onclick="runChip('SUNION tag:post:1 tag:post:2')">SUNION</span>
+    <span class="chip" onclick="runChip('SDIFF tag:post:1 tag:post:2')">SDIFF</span>
+    <span class="chip" onclick="runChip('SCARD tag:post:1')">SCARD</span>
+  </div>
+  <div class="pg" data-pg="1">
+    <div class="pg-head"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+      <span class="pg-title">redis-cli · Set</span><span class="sp"></span>
+      <button onclick="seedDemo(this)">载入示例数据</button><button onclick="clearOut(this)">清屏</button>
+    </div>
+    <div class="pg-out"></div>
+    <div class="pg-in"><span class="pr">127.0.0.1:6379&gt;</span><input placeholder="试试 SADD / SINTER" spellcheck="false"></div>
+  </div>
+
+  <h3>三个真实场景</h3>
+  <h4>① 点赞去重</h4>
+  <pre><code>SADD post:1:likes 1001      <span class="c"># 返回 1 表示第一次点赞，0 表示已点过</span>
+SREM post:1:likes 1001      <span class="c"># 取消</span>
+SCARD post:1:likes          <span class="c"># 点赞数</span>
+SISMEMBER post:1:likes 1001 <span class="c"># 判断是否点过</span></code></pre>
+  <p>关键在返回值：<code>SADD</code> 返回 0 就说明已存在，不用再查一次——一次网络往返解决"是否重复"。</p>
+
+  <h4>② 共同关注 / 共同好友</h4>
+  <pre><code>SADD follow:1001 2001 2002 2003
+SADD follow:1002 2002 2003 2004
+SINTER follow:1001 follow:1002   <span class="c"># 共同关注 → 2002 2003</span>
+SDIFF follow:1001 follow:1002    <span class="c"># 我关注但他没关注 → 2001</span></code></pre>
+
+  <h4>③ 抽奖（不重复中奖）</h4>
+  <pre><code>SADD lottery:618 1001 1002 1003 1004
+SPOP lottery:618 2   <span class="c"># 随机弹出 2 个并从集合移除，不会重复中奖</span>
+SRANDMEMBER lottery:618 2  <span class="c"># 随机看 2 个但保留，可以重复抽到</span></code></pre>
+
+  <div class="box tip">
+    <div class="bt">SPOP vs SRANDMEMBER</div>
+    <p><code>SPOP</code> 抽完就删 → 抽奖；<code>SRANDMEMBER</code> 抽完保留 → 展示推荐、随机抽样。搞混了会导致奖品被重复领取或者名单被清空。</p>
+  </div>
+
+  <table>
+    <tr><th style="width:200px">命令</th><th>说明</th></tr>
+    <tr><td><code>SADD / SREM</code></td><td>加 / 删元素，返回实际变动数量</td></tr>
+    <tr><td><code>SMISMEMBER</code></td><td>一次判断多个成员（6.2+）</td></tr>
+    <tr><td><code>SINTER / SUNION / SDIFF</code></td><td>交 / 并 / 差</td></tr>
+    <tr><td><code>SINTERSTORE dst ...</code></td><td>把运算结果存进新 key，避免大集合在网络上传</td></tr>
+    <tr><td><code>SSCAN</code></td><td>渐进遍历大集合（别用 SMEMBERS）</td></tr>
+  </table>
+
+  <div class="box warn">
+    <div class="bt">性能提醒</div>
+    <p><code>SINTER</code> 的复杂度是 O(N×M)。两个十万人的集合求交集会阻塞主线程。要么用 <code>SINTERSTORE</code> 让服务端算完只取结果，要么放到从库/离线任务里算。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c1-4',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c1-3')">← 上一节</button><button class="btn primary" onclick="go('c1-5')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c1-5" data-ch="第 1 章 · 五种数据结构" data-title="ZSet：排行榜的答案">
+  <div class="kicker">第 1 章 · 05</div>
+  <h2>ZSet：带分数、自动排序的集合</h2>
+  <p class="lead">ZSet（Sorted Set）给每个成员配一个 score，按 score 自动排序。排行榜、延时队列、带权重的去重，全靠它。</p>
+
+  <div class="chips">
+    <span class="chip" onclick="runChip('ZADD rank 98 小明 87 小红 76 小刚 92 小美')">ZADD</span>
+    <span class="chip" onclick="runChip('ZREVRANGE rank 0 2 WITHSCORES')">ZREVRANGE</span>
+    <span class="chip" onclick="runChip('ZSCORE rank 小明')">ZSCORE</span>
+    <span class="chip" onclick="runChip('ZINCRBY rank 5 小红')">ZINCRBY</span>
+    <span class="chip" onclick="runChip('ZRANK rank 小明')">ZRANK</span>
+    <span class="chip" onclick="runChip('ZCARD rank')">ZCARD</span>
+    <span class="chip" onclick="runChip('ZRANGEBYSCORE rank 80 100 WITHSCORES')">ZRANGEBYSCORE</span>
+  </div>
+  <div class="pg" data-pg="1">
+    <div class="pg-head"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+      <span class="pg-title">redis-cli · ZSet</span><span class="sp"></span>
+      <button onclick="seedDemo(this)">载入示例数据</button><button onclick="clearOut(this)">清屏</button>
+    </div>
+    <div class="pg-out"></div>
+    <div class="pg-in"><span class="pr">127.0.0.1:6379&gt;</span><input placeholder="试试 ZADD / ZREVRANGE" spellcheck="false"></div>
+  </div>
+
+  <h3>排行榜，三行搞定</h3>
+  <pre><code>ZADD hot:2026-12-02 1200 post:1 980 post:2 1560 post:3
+ZINCRBY hot:2026-12-02 10 post:1        <span class="c"># 加热度</span>
+ZREVRANGE hot:2026-12-02 0 9 WITHSCORES  <span class="c"># 前 10 名</span>
+ZREVRANK hot:2026-12-02 post:3           <span class="c"># 从高到低排第几（0 开始）</span>
+ZRANGE hot:2026-12-02 0 9                <span class="c"># 从低到高</span></code></pre>
+  <p>注意 <code>ZREVRANGE</code> 才是从高到低。<code>ZRANK</code> 返回升序名次，<code>ZREVRANK</code> 返回降序名次——排行榜通常要后者。</p>
+
+  <h3>延时队列：score 存时间戳</h3>
+  <pre><code><span class="c"># 30 分钟后的订单超时检查：score = 到期时间戳</span>
+ZADD delay:order 1733136000 order:888
+
+<span class="c"># 消费者每秒捞一批到期的（0 到当前时间）</span>
+ZRANGEBYSCORE delay:order 0 1733136000 LIMIT 0 10
+
+<span class="c"># 取到后原子删除，删成功才处理，避免重复消费</span>
+ZREM delay:order order:888</code></pre>
+  <p>这是一个很经典的轻量方案，比引入 MQ 简单。缺点是精度取决于轮询频率，且没有 ACK 重试——要求高就用 Stream。</p>
+
+  <h3>什么时候用 ZSet，什么时候用 Set</h3>
+  <table>
+    <tr><th style="width:130px">需求</th><th>选择</th></tr>
+    <tr><td>只要去重</td><td>Set</td></tr>
+    <tr><td>要去重 + 按分数排序</td><td>ZSet</td></tr>
+    <tr><td>要按时间排序</td><td>ZSet（score 用时间戳）</td></tr>
+    <tr><td>要范围查询（80–100 分）</td><td>ZSet</td></tr>
+    <tr><td>要随机抽</td><td>Set</td></tr>
+  </table>
+
+  <div class="box why">
+    <div class="bt">底层：跳表 + 哈希表</div>
+    <p>ZSet 内部同时维护一个 <code>skiplist</code>（按 score 有序，支持范围查询 O(log N)）和一个 <code>dict</code>（member → score，O(1) 查分）。元素少时用 <code>listpack</code> 省内存，超过 <code>zset-max-listpack-entries</code>（默认 128）才转跳表。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c1-5',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c1-4')">← 上一节</button><button class="btn primary" onclick="go('c1-6')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c1-6" data-ch="第 1 章 · 五种数据结构" data-title="扩展类型速览">
+  <div class="kicker">第 1 章 · 06</div>
+  <h2>五种进阶类型，知道什么时候用就够</h2>
+  <p class="lead">这些不要求你现在就会写，但面试和选型时常被问到。记住"解决什么问题"比记住命令更重要。</p>
+
+  <table>
+    <tr><th style="width:130px">类型</th><th>核心命令</th><th>解决什么</th><th>代价</th></tr>
+    <tr><td><strong>Bitmap</strong><br><span style="color:#999;font-size:12px">位图</span></td><td><code>SETBIT</code><br><code>BITCOUNT</code></td><td>签到、日活、在线状态。1 亿用户只要 12MB</td><td>只能表示 0/1，且 ID 要连续</td></tr>
+    <tr><td><strong>HyperLogLog</strong></td><td><code>PFADD</code><br><code>PFCOUNT</code></td><td>UV 去重计数，12KB 估 2^64 个</td><td>有 0.81% 误差，拿不到具体是谁</td></tr>
+    <tr><td><strong>GEO</strong></td><td><code>GEOADD</code><br><code>GEOSEARCH</code></td><td>附近的人、距离计算</td><td>底层是 ZSet，精度有限</td></tr>
+    <tr><td><strong>Stream</strong></td><td><code>XADD</code><br><code>XREADGROUP</code></td><td>可靠消息队列：消费组 + ACK + 回溯</td><td>比 List 复杂，要管理 pending</td></tr>
+    <tr><td><strong>JSON / Search</strong><br><span style="color:#999;font-size:12px">Redis 8 内置</span></td><td><code>JSON.SET</code><br><code>FT.SEARCH</code></td><td>直接存文档并做全文/向量检索</td><td>需要 Redis 8+ 或 Stack</td></tr>
+  </table>
+
+  <h3>Bitmap：签到表</h3>
+  <pre><code><span class="c"># 用户 1001 在 12 月 1 日签到（第 0 位）</span>
+SETBIT sign:1001:202612 0 1
+BITCOUNT sign:1001:202612        <span class="c"># 本月签到几天</span>
+GETBIT sign:1001:202612 0        <span class="c"># 某天签没签</span>
+
+<span class="c"># 两个用户同一天都签到的天数</span>
+BITOP AND both sign:1001:202612 sign:1002:202612
+BITCOUNT both</code></pre>
+
+  <h3>HyperLogLog：UV 统计</h3>
+  <pre><code>PFADD uv:home:20261202 user:1001 user:1002 user:1003
+PFCOUNT uv:home:20261202         <span class="c"># 约等于 3，误差 0.81%</span>
+PFMERGE uv:month uv:20261201 uv:20261202   <span class="c"># 合并多天</span></code></pre>
+  <div class="box tip">
+    <div class="bt">为什么不用 Set 算 UV</div>
+    <p>1000 万 UV 用 Set 要几百 MB，用 HyperLogLog 固定 12KB。代价是算不出"具体哪 1000 万人"，只能给个数。UV 统计只要数，所以够用。</p>
+  </div>
+
+  <h3>Stream：真正能用的消息队列</h3>
+  <pre><code>XADD orders * orderId 888 amount 99     <span class="c"># * 让 Redis 生成 ID</span>
+XLEN orders
+
+<span class="c"># 建消费组，从最新开始</span>
+XGROUP CREATE orders g1 $ MKSTREAM
+
+<span class="c"># 消费者读一条，处理完 ACK</span>
+XREADGROUP GROUP g1 c1 COUNT 1 STREAMS orders &gt;
+XACK orders g1 1733136000000-0
+
+<span class="c"># 查未确认的（崩了要重投）</span>
+XPENDING orders g1</code></pre>
+  <p>Stream 的三件套是 <strong>消费组（GROUP）+ 待确认列表（PEL）+ ACK</strong>。这三点正是 List 缺的，也是它能当"轻量 Kafka"的原因。</p>
+
+  <div class="box warn">
+    <div class="bt">别过度设计</div>
+    <p>Redis 8 内置了 JSON、Search、TimeSeries、Bloom、Vector Set，能力边界已经很像"多模数据库"。但学习阶段建议：<strong>先把五种基础类型练到条件反射</strong>，进阶类型等项目真需要时再查文档。命令记不住是正常的，记住"有这个东西"就够了。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c1-6',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c1-5')">← 上一节</button><button class="btn primary" onclick="go('c2-1')">进入第 2 章 →</button></div>
+  </div>
+</section>
+
+<!-- ============ CH2 ============ -->
+<section class="page" id="c2-1" data-ch="第 2 章 · Key 的生命周期" data-title="过期与内存淘汰">
+  <div class="kicker">第 2 章 · 01</div>
+  <h2>过期、淘汰：内存不够时会发生什么</h2>
+  <p class="lead">这是新手到能用之间最大的一道坎。Redis 的内存是有限的，你必须决定：满了以后，是报错，还是悄悄扔掉一些数据。</p>
+
+  <h3>先分清两件事</h3>
+  <div class="grid2">
+    <div class="mini"><h5>过期（expire）</h5><p>你主动给 key 设的寿命。到点就删，与内存够不够无关。</p></div>
+    <div class="mini"><h5>淘汰（eviction）</h5><p>内存达到 <code>maxmemory</code> 时，按策略挑一些 key 删掉，给新数据腾地方。</p></div>
+  </div>
+
+  <h3>过期是怎么删的</h3>
+  <p>Redis 不会给每个 key 起一个定时器（那样太耗资源），而是两种方式配合：</p>
+  <ul>
+    <li><strong>惰性删除</strong>：你访问这个 key 时才检查，过期了就删并返回 nil。</li>
+    <li><strong>定期删除</strong>：每秒 10 次（<code>hz</code> 默认 10），每次随机抽 20 个设了过期时间的 key，删掉过期的；如果过期比例超过 25%，就再抽一轮。</li>
+  </ul>
+  <p>所以<strong>过期的 key 不一定立刻消失</strong>，它可能还占着内存，直到被访问或被抽到。这也是为什么 <code>INFO memory</code> 里 <code>used_memory</code> 有时降得比预期慢。</p>
+
+  <div class="chips">
+    <span class="chip" onclick="runChip('SET code:888 123456 EX 60')">SET ... EX 60</span>
+    <span class="chip" onclick="runChip('TTL code:888')">TTL</span>
+    <span class="chip" onclick="runChip('PTTL code:888')">PTTL</span>
+    <span class="chip" onclick="runChip('PERSIST code:888')">PERSIST</span>
+    <span class="chip" onclick="runChip('EXPIRE code:888 100')">EXPIRE</span>
+  </div>
+
+  <table>
+    <tr><th style="width:150px">TTL 返回</th><th>含义</th></tr>
+    <tr><td><code>-2</code></td><td>key 不存在（或已过期）</td></tr>
+    <tr><td><code>-1</code></td><td>存在，但没有设置过期时间（永不过期）</td></tr>
+    <tr><td><code>正整数</code></td><td>剩余秒数</td></tr>
+  </table>
+
+  <h3>八种淘汰策略，其实只有三类</h3>
+  <table>
+    <tr><th style="width:190px">maxmemory-policy</th><th>范围</th><th>算法</th></tr>
+    <tr><td><code>noeviction</code>（默认）</td><td>不淘汰</td><td>写入直接报错 <code>OOM command not allowed</code></td></tr>
+    <tr><td><code>allkeys-lru</code></td><td>所有 key</td><td>最近最少使用（近似）</td></tr>
+    <tr><td><code>allkeys-lfu</code></td><td>所有 key</td><td>最不经常使用（4.0+，带访问频率）</td></tr>
+    <tr><td><code>allkeys-random</code></td><td>所有 key</td><td>随机删</td></tr>
+    <tr><td><code>volatile-lru</code></td><td>只挑设了过期时间的</td><td>LRU</td></tr>
+    <tr><td><code>volatile-lfu</code></td><td>只挑设了过期时间的</td><td>LFU</td></tr>
+    <tr><td><code>volatile-ttl</code></td><td>只挑设了过期时间的</td><td>优先删快过期的</td></tr>
+    <tr><td><code>volatile-random</code></td><td>只挑设了过期时间的</td><td>随机</td></tr>
+  </table>
+
+  <div class="box why">
+    <div class="bt">怎么选（背这段就够）</div>
+    <p><strong>纯缓存</strong>（丢了能从数据库重建）→ <code>allkeys-lru</code> 或 <code>allkeys-lfu</code>。<br>
+    <strong>缓存 + 持久数据混布在同一个实例</strong> → <code>volatile-lru</code>（只牺牲有 TTL 的）。<br>
+    <strong>当数据库用、一条都不能丢</strong> → <code>noeviction</code>，然后做好内存告警。<br>
+    冷热差异明显（少数热点撑起大部分访问）→ 用 LFU，它不会被"偶尔扫一遍全表"的操作污染。</p>
+  </div>
+
+  <h3>为什么 LRU 是"近似"的</h3>
+  <p>真正的 LRU 要给所有 key 维护一个链表，内存和 CPU 都吃不消。Redis 的做法是<strong>随机采样</strong>：默认抽 5 个 key（<code>maxmemory-samples</code>），从里面挑最久没用的删。采样数越大越准，但越慢。5 个已经够用，调到 10 会更接近真实 LRU。</p>
+
+  <pre><code><span class="c"># redis.conf 里最关键的三行</span>
+maxmemory 2gb
+maxmemory-policy allkeys-lru
+maxmemory-samples 5</code></pre>
+
+  <div class="box trap">
+    <div class="bt">两个致命误区</div>
+    <p>① <strong>没设 maxmemory</strong>：Redis 会一直吃内存直到把机器吃爆，被系统 OOM Killer 杀掉，表现是"进程莫名其妙消失"。<br>
+    ② <strong>把 <code>noeviction</code> 用在缓存上</strong>：内存满了以后所有写请求报错，业务直接挂。缓存一定要配一个会淘汰的策略。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c2-1',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c1-6')">← 上一节</button><button class="btn primary" onclick="go('c2-2')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c2-2" data-ch="第 2 章 · Key 的生命周期" data-title="大 key 与热 key">
+  <div class="kicker">第 2 章 · 02</div>
+  <h2>大 key 和热 key：生产事故的两大源头</h2>
+  <p class="lead">Redis 的命令是单线程执行的。一个 100 万元素的集合做一次 <code>HGETALL</code>，整个实例会被卡住几百毫秒——所有请求一起超时。</p>
+
+  <h3>什么算"大"</h3>
+  <table>
+    <tr><th style="width:150px">类型</th><th>经验阈值</th><th>为什么危险</th></tr>
+    <tr><td>String</td><td>value &gt; 10KB</td><td>网络传输 + 序列化开销</td></tr>
+    <tr><td>Hash / Set / ZSet</td><td>元素 &gt; 5000</td><td>整体读取命令阻塞主线程</td></tr>
+    <tr><td>List</td><td>长度 &gt; 5000</td><td><code>LRANGE 0 -1</code> 会卡住</td></tr>
+  </table>
+  <p>没有绝对标准，核心看<strong>单次操作的耗时</strong>。判断方法：<code>redis-cli --bigkeys</code> 扫一遍，或者 <code>MEMORY USAGE key</code> 看单个占用。</p>
+
+  <pre><code><span class="c"># 找出各类型最大的 key（会 scan 全库，低峰期跑）</span>
+redis-cli -h host -a pwd --bigkeys
+
+<span class="c"># 看某个 key 占多少字节</span>
+MEMORY USAGE user:1
+<span class="c"># 返回 (integer) 128</span></code></pre>
+
+  <h3>大 key 怎么治</h3>
+  <table>
+    <tr><th style="width:190px">手段</th><th>做法</th></tr>
+    <tr><td>拆分</td><td>一个 100 万成员的 Hash 拆成 <code>user:1:0</code> … <code>user:1:99</code>，按 hash 取模分片</td></tr>
+    <tr><td>只取需要的</td><td><code>HMGET</code> 代替 <code>HGETALL</code>，<code>LRANGE 0 99</code> 代替 <code>0 -1</code></td></tr>
+    <tr><td>用 SCAN 类命令</td><td><code>HSCAN</code> / <code>SSCAN</code> / <code>ZSCAN</code> 分批遍历</td></tr>
+    <tr><td>删除要异步</td><td><code>UNLINK</code> 代替 <code>DEL</code>，后台线程释放内存</td></tr>
+    <tr><td>压缩</td><td>存 JSON 时用 gzip / 更短的字段名</td></tr>
+  </table>
+
+  <div class="box trap">
+    <div class="bt">删除大 key 也会阻塞</div>
+    <p><code>DEL</code> 一个百万元素的 Hash，Redis 要逐个释放内存，这个操作是同步的，会卡住主线程。用 <code>UNLINK</code>：它只把 key 从字典里摘掉，真正的内存回收交给后台线程。</p>
+  </div>
+
+  <h3>热 key：比大 key 更隐蔽</h3>
+  <p>某个 key 每秒被访问几十万次（明星离婚、秒杀商品、首页配置）。单线程下所有请求都排队等它，即使它很小也会打满 CPU。</p>
+  <p><strong>怎么发现：</strong></p>
+  <pre><code><span class="c"># 需要 maxmemory-policy 是 LFU 系列</span>
+redis-cli --hotkeys
+
+<span class="c"># 或者看实时命令流（仅调试，会严重拖慢）</span>
+redis-cli MONITOR | head -1000
+
+<span class="c"># 官方推荐：redis-cli --stat 看整体 QPS 突增</span>
+redis-cli --stat</code></pre>
+  <p><strong>怎么治：</strong></p>
+  <ul>
+    <li><strong>本地缓存</strong>：在应用进程里放一层 Caffeine / Guava / lru-cache，把最热的几个 key 挡在 Redis 之前。这是性价比最高的办法。</li>
+    <li><strong>key 打散</strong>：<code>hot:item:1</code> 复制成 <code>hot:item:1:0</code>…<code>:9</code>，随机读一个。适合读多写少的场景。</li>
+    <li><strong>读写分离</strong>：热 key 走多个从库分摊。</li>
+    <li><strong>限流兜底</strong>：真扛不住时，宁可拒一部分请求，也别让整个实例雪崩。</li>
+  </ul>
+
+  <div class="box tip">
+    <div class="bt">一句话总结</div>
+    <p>大 key 伤的是"一次操作"，热 key 伤的是"整体吞吐"。前者靠拆，后者靠挡。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c2-2',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c2-1')">← 上一节</button><button class="btn primary" onclick="go('c2-3')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c2-3" data-ch="第 2 章 · Key 的生命周期" data-title="SCAN：安全地遍历">
+  <div class="kicker">第 2 章 · 03</div>
+  <h2>SCAN：为什么生产环境禁用 KEYS</h2>
+  <p class="lead"><code>KEYS *</code> 会一次性遍历整个数据库并返回所有 key。百万级 key 的实例上，这一条命令能让服务停摆好几秒。</p>
+
+  <pre><code><span class="c"># 危险：O(N)，N = 全库 key 数量，全程阻塞</span>
+KEYS user:*
+
+<span class="c"># 安全：游标分批，每次只处理一小撮</span>
+SCAN 0 MATCH user:* COUNT 100
+<span class="c"># 返回：1) "下一次的游标"  2) 这批 key 列表</span></code></pre>
+
+  <p>用法是循环：拿到游标 → 再 <code>SCAN 游标</code> → 直到游标回到 <code>0</code> 表示遍历结束。</p>
+  <pre><code>cursor = "0"
+while True:
+    cursor, keys = r.scan(cursor=cursor, match="user:*", count=100)
+    for k in keys:
+        process(k)
+    if cursor == "0":
+        break</code></pre>
+
+  <h3>SCAN 的三个"不保证"</h3>
+  <table>
+    <tr><th style="width:150px">特性</th><th>说明</th></tr>
+    <tr><td>可能重复</td><td>同一个 key 可能被返回多次，客户端要自己去重</td></tr>
+    <tr><td>不保证完整</td><td>遍历期间新增/删除的 key，可能漏可能多</td></tr>
+    <tr><td>COUNT 是提示</td><td>不是精确条数，底层按槽位扫，可能多返回</td></tr>
+  </table>
+  <p>但它有一个重要保证：<strong>从开始到结束一直在库里的 key，一定会被返回至少一次</strong>。这对"清理任务"足够了。</p>
+
+  <div class="box warn">
+    <div class="bt">别在 SCAN 里做重活</div>
+    <p>SCAN 本身不阻塞，但你对每个 key 执行的命令会。遍历 100 万 key 时，如果每个都 <code>HGETALL</code>，照样把 Redis 打满。要么降低频率，要么在从库上跑。</p>
+  </div>
+
+  <h3>批量操作的边界</h3>
+  <table>
+    <tr><th style="width:200px">场景</th><th>推荐</th></tr>
+    <tr><td>已知 key 列表，要一次取回</td><td><code>MGET</code>（注意：key 太多要分批，一次 100 个以内）</td></tr>
+    <tr><td>不确定 key 名字，要按模式找</td><td><code>SCAN MATCH</code></td></tr>
+    <tr><td>要遍历大集合内部</td><td><code>HSCAN</code> / <code>SSCAN</code> / <code>ZSCAN</code></td></tr>
+    <tr><td>清理某前缀的所有 key</td><td>SCAN 找到后 <code>UNLINK</code>，分批删</td></tr>
+  </table>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c2-3',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c2-2')">← 上一节</button><button class="btn primary" onclick="go('c2-4')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c2-4" data-ch="第 2 章 · Key 的生命周期" data-title="命名规范与容量估算">
+  <div class="kicker">第 2 章 · 04</div>
+  <h2>命名规范和容量估算</h2>
+  <p class="lead">Key 的设计看起来是小事，但它决定了半年后你敢不敢动这个库。</p>
+
+  <h3>命名：冒号分层，业务在前</h3>
+  <pre><code>业务:对象:ID:字段
+
+user:1001:profile          <span class="c"># 用户资料（Hash）</span>
+user:1001:follows          <span class="c"># 关注列表（Set）</span>
+order:20261202:888         <span class="c"># 某天的订单</span>
+cache:article:1001         <span class="c"># 文章缓存</span>
+lock:order:888             <span class="c"># 锁</span>
+rate:api:1001:2026120215   <span class="c"># 限流计数</span></code></pre>
+  <p>三条规则：</p>
+  <ul>
+    <li><strong>可读</strong>：看到 key 就知道是什么、属于谁。</li>
+    <li><strong>可扫描</strong>：统一前缀，方便 <code>SCAN MATCH user:*</code> 和按业务清理。</li>
+    <li><strong>别太长</strong>：key 本身也占内存。10 万 key 每个多 20 字节，就是 2MB 白扔。</li>
+  </ul>
+
+  <div class="box warn">
+    <div class="bt">不要用自增 ID 直接当 key 前缀的"分片"</div>
+    <p>在 Cluster 模式下，key 会被 <code>CRC16(key) mod 16384</code> 分散到不同节点。如果你需要多个 key 落在同一节点（比如用 Lua 一次操作它们），要用 <strong>hash tag</strong>：<code>user:{1001}:profile</code> 和 <code>user:{1001}:follows</code>，花括号里的内容相同，就会分到同一个槽。</p>
+  </div>
+
+  <h3>容量估算：一个 key 到底占多少</h3>
+  <p>粗略公式（64 位系统）：</p>
+  <pre><code>单个 key 占用 ≈ key 长度 + value 长度 + 100 字节左右（dictEntry + redisObject + 对齐）</code></pre>
+  <p>举例：100 万个 key，平均 key 30 字节、value 100 字节 → 约 230MB。再算上哈希表的装载因子（扩容时会预留一倍空间），实际要按 <strong>1.5 倍</strong>估。</p>
+
+  <table>
+    <tr><th style="width:180px">规模</th><th>建议</th></tr>
+    <tr><td>&lt; 1GB</td><td>单实例足够，做好 RDB 备份</td></tr>
+    <tr><td>1–10GB</td><td>单实例 + 从库，注意 fork 时的内存峰值</td></tr>
+    <tr><td>10–50GB</td><td>考虑按业务拆实例，或上 Cluster</td></tr>
+    <tr><td>&gt; 50GB</td><td>Cluster 分片，单节点别超过 20GB</td></tr>
+  </table>
+
+  <div class="box tip">
+    <div class="bt">留 30% 余量</div>
+    <p><code>maxmemory</code> 不要设成机器内存的 100%。RDB 持久化时 fork 出子进程，写时复制（COW）在写入频繁时会额外占用大量内存。经验值：<strong>maxmemory = 物理内存 × 0.7</strong>，并且关掉 swap 或设 <code>vm.swappiness=1</code>。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c2-4',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c2-3')">← 上一节</button><button class="btn primary" onclick="go('c3-1')">进入第 3 章 →</button></div>
+  </div>
+</section>
+
+<!-- ============ CH3 ============ -->
+<section class="page" id="c3-1" data-ch="第 3 章 · 持久化与高可用" data-title="RDB 与 AOF">
+  <div class="kicker">第 3 章 · 01</div>
+  <h2>RDB 与 AOF：Redis 会不会丢数据</h2>
+  <p class="lead">"Redis 断电就全没了"是流传最广的错误认知。它有两套持久化机制，配好了最多丢 1 秒数据。</p>
+
+  <h3>RDB：某一刻的快照</h3>
+  <p>把内存里的数据整个 dump 成一个二进制文件（默认 <code>dump.rdb</code>）。</p>
+  <pre><code><span class="c"># redis.conf</span>
+save 900 1      <span class="c"># 900 秒内至少 1 次修改就存</span>
+save 300 10     <span class="c"># 300 秒内至少 10 次修改</span>
+save 60 10000   <span class="c"># 60 秒内至少 10000 次修改</span>
+dbfilename dump.rdb
+dir /var/lib/redis</code></pre>
+  <p>触发方式：<code>BGSAVE</code>（fork 子进程后台写，主进程继续服务）、<code>SAVE</code>（阻塞，生产禁用）、或配置自动触发。</p>
+  <div class="box why">
+    <div class="bt">fork + COW 是关键</div>
+    <p><code>BGSAVE</code> 会 fork 一个子进程，子进程和父进程共享内存页（写时复制）。父进程继续处理写请求，被改动的页才复制一份。所以：<strong>写越频繁，COW 占用的额外内存越多</strong>，极端情况可能翻倍。这就是为什么要留 30% 内存余量。</p>
+  </div>
+  <p><strong>优点</strong>：文件紧凑、恢复快（直接加载二进制）、适合备份和全量同步。<br>
+  <strong>缺点</strong>：两次快照之间的数据会丢；fork 大实例时会有短暂卡顿。</p>
+
+  <h3>AOF：把每条写命令记下来</h3>
+  <p>像记账一样，把每个写命令追加到日志文件。重启时重放这些命令恢复数据。</p>
+  <pre><code>appendonly yes
+appendfilename "appendonly.aof"
+
+<span class="c"># 刷盘策略，三选一</span>
+appendfsync always    <span class="c"># 每条命令都 fsync，最安全，最慢</span>
+appendfsync everysec  <span class="c"># 每秒一次，最多丢 1 秒（推荐）</span>
+appendfsync no        <span class="c"># 交给操作系统，最快，可能丢几十秒</span></code></pre>
+  <p>Redis 7.0 起 AOF 改成<strong>多文件</strong>：一个 base 文件 + 多个增量文件，放在 <code>appenddirname</code> 目录里。好处是重写时不用再复制大文件，也方便做增量备份。</p>
+
+  <table>
+    <tr><th style="width:130px">对比</th><th>RDB</th><th>AOF</th></tr>
+    <tr><td>数据安全性</td><td>可能丢几分钟</td><td>最多丢 1 秒（everysec）</td></tr>
+    <tr><td>文件大小</td><td>小（压缩二进制）</td><td>大（命令文本）</td></tr>
+    <tr><td>恢复速度</td><td>快</td><td>慢（要重放）</td></tr>
+    <tr><td>对性能影响</td><td>fork 时抖动</td><td>持续写盘（较小）</td></tr>
+    <tr><td>适合</td><td>备份、主从全量同步</td><td>对数据敏感的业务</td></tr>
+  </table>
+
+  <div class="box tip">
+    <div class="bt">实践配置：两个都开</div>
+    <p><code>appendonly yes</code> + <code>aof-use-rdb-preamble yes</code>（默认开）。这样 AOF 的 base 文件用 RDB 格式存（恢复快），增量部分用命令追加（丢得少）。兼顾两者优点，是官方推荐配置。</p>
+  </div>
+
+  <h3>数据到底会不会丢</h3>
+  <table>
+    <tr><th style="width:230px">配置</th><th>最坏情况</th></tr>
+    <tr><td>只开 RDB，save 60 10000</td><td>丢最多 60 秒的写</td></tr>
+    <tr><td>AOF everysec</td><td>丢最多 1 秒的写</td></tr>
+    <tr><td>AOF always</td><td>理论上不丢（但性能下降明显）</td></tr>
+    <tr><td>主从 + 哨兵，主库宕机</td><td>可能丢未同步到从库的部分（异步复制）</td></tr>
+  </table>
+  <p>所以准确的说法是：<strong>Redis 可以做到"最多丢 1 秒"，但做不到"绝对不丢"</strong>。要绝对不丢，得用 <code>WAIT</code> 命令或 Redis 的持久化+复制组合策略，代价是延迟。</p>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c3-1',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c2-4')">← 上一节</button><button class="btn primary" onclick="go('c3-2')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c3-2" data-ch="第 3 章 · 持久化与高可用" data-title="主从复制">
+  <div class="kicker">第 3 章 · 02</div>
+  <h2>主从复制：读扩展与故障备份</h2>
+  <p class="lead">一个主节点（master）负责写，多个从节点（replica）复制它的数据，可以分担读请求，也能在主挂了之后顶上来。</p>
+
+  <pre><code><span class="c"># 在从节点的 redis.conf 里</span>
+replicaof 192.168.1.10 6379
+masterauth &lt;主库密码&gt;
+replica-read-only yes</code></pre>
+  <p>或者运行时直接敲：</p>
+  <pre><code>REPLICAOF 192.168.1.10 6379
+INFO replication    <span class="c"># 查看状态</span></code></pre>
+
+  <h3>第一次连接发生了什么</h3>
+  <ol>
+    <li>从库发 <code>PSYNC</code>，主库回 <code>FULLRESYNC &lt;runid&gt; &lt;offset&gt;</code>。</li>
+    <li>主库 <code>BGSAVE</code> 生成 RDB，传给从库；从库清空自己、加载 RDB。</li>
+    <li>传输期间的新写命令存在 <strong>replication buffer</strong> 里，传完再补发给从库。</li>
+    <li>之后主库每写一条命令，就异步发给所有从库（命令传播）。</li>
+  </ol>
+
+  <h3>断线重连：增量还是全量</h3>
+  <p>靠 <strong>repl_backlog</strong>（一个环形缓冲区，默认 1MB）。从库重连时带上自己的 offset，如果这个 offset 还在 backlog 里，就只补发差量（<code>CONTINUE</code>）；否则只能全量重传。</p>
+  <pre><code><span class="c"># backlog 太小会导致频繁全量同步，建议调大</span>
+repl-backlog-size 64mb</code></pre>
+
+  <div class="box trap">
+    <div class="bt">主从延迟是必然会发生的</div>
+    <p>复制是<strong>异步</strong>的：主库写完立刻返回，不等从库。所以刚写完马上读从库，可能读到旧数据。<br>
+    解决办法：① 对一致性敏感的读走主库；② 用 <code>WAIT 1 100</code> 等至少 1 个从库确认（会增加延迟）；③ 业务上接受"最终一致"。</p>
+  </div>
+
+  <h3>读写分离的适用边界</h3>
+  <table>
+    <tr><th style="width:190px">适合走从库</th><th>必须走主库</th></tr>
+    <tr><td>榜单展示、商品详情</td><td>扣库存、下单</td></tr>
+    <tr><td>报表统计、离线导出</td><td>分布式锁</td></tr>
+    <tr><td>对延迟不敏感的查询</td><td>读到自己刚写的数据</td></tr>
+  </table>
+
+  <h3>主从解决不了什么</h3>
+  <p>主库挂了，从库<strong>不会自动变成主库</strong>——需要人工执行 <code>REPLICAOF NO ONE</code> 并改配置。这就是哨兵要解决的问题。</p>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c3-2',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c3-1')">← 上一节</button><button class="btn primary" onclick="go('c3-3')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c3-3" data-ch="第 3 章 · 持久化与高可用" data-title="哨兵 Sentinel">
+  <div class="kicker">第 3 章 · 03</div>
+  <h2>哨兵：自动发现故障并切换</h2>
+  <p class="lead">Sentinel 是一个独立的进程，专门盯着 Redis：发现主库挂了，自动选一个从库当新主，并通知客户端。</p>
+
+  <h3>三个核心动作</h3>
+  <table>
+    <tr><th style="width:150px">动作</th><th>说明</th></tr>
+    <tr><td>监控</td><td>每秒 PING 一次所有节点</td></tr>
+    <tr><td>通知</td><td>故障时通过 Pub/Sub 告诉客户端和运维</td></tr>
+    <tr><td>故障转移</td><td>选新主、改其他从库的复制目标、通知客户端新地址</td></tr>
+  </table>
+
+  <h3>主观下线 vs 客观下线</h3>
+  <ul>
+    <li><strong>sdown（主观下线）</strong>：单个哨兵发现主库超过 <code>down-after-milliseconds</code> 没响应。</li>
+    <li><strong>odown（客观下线）</strong>：超过 <code>quorum</code> 个哨兵都认为它挂了。只有到这一步才会触发故障转移。</li>
+  </ul>
+  <p>这个设计是为了防止"一个哨兵网络抖动就误切主库"。</p>
+
+  <pre><code><span class="c"># sentinel.conf</span>
+sentinel monitor mymaster 192.168.1.10 6379 2    <span class="c"># 2 = quorum</span>
+sentinel down-after-milliseconds mymaster 30000  <span class="c"># 30 秒没响应算下线</span>
+sentinel failover-timeout mymaster 180000
+sentinel parallel-syncs mymaster 1
+
+<span class="c"># 启动</span>
+redis-sentinel /etc/redis/sentinel.conf</code></pre>
+
+  <h3>选新主的规则</h3>
+  <ol>
+    <li>排除下线、断连、响应慢的从库。</li>
+    <li>比较 <code>replica-priority</code>（默认 100，越小越优先，0 表示永不参选）。</li>
+    <li>优先级相同，比复制 offset（数据更新的优先）。</li>
+    <li>还相同，比 runid（小的优先）。</li>
+  </ol>
+
+  <h3>客户端怎么知道新主是谁</h3>
+  <p>两种方式：① 连哨兵，用 <code>SENTINEL get-master-addr-by-name mymaster</code> 查询；② 用支持哨兵的客户端（Jedis、Lettuce、redis-py 的 Sentinel 类），它内部会自动发现并重连。</p>
+  <pre><code><span class="c"># Python</span>
+from redis.sentinel import Sentinel
+s = Sentinel([("10.0.0.1", 26379)], socket_timeout=0.5)
+master = s.master_for("mymaster", decode_responses=True)
+master.set("k", "v")</code></pre>
+
+  <div class="box warn">
+    <div class="bt">哨兵不是银弹</div>
+    <p>① 切换期间（几十秒）写请求会失败；② 异步复制可能丢最后几条数据；③ 哨兵本身要部署 3 个以上且奇数，否则自己也会脑裂。数据量大到单机放不下时，哨兵也救不了——那需要 Cluster。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c3-3',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c3-2')">← 上一节</button><button class="btn primary" onclick="go('c3-4')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c3-4" data-ch="第 3 章 · 持久化与高可用" data-title="Cluster 分片">
+  <div class="kicker">第 3 章 · 04</div>
+  <h2>Cluster：数据分片与水平扩展</h2>
+  <p class="lead">单机内存有上限。Cluster 把数据按 key 切成 16384 份，分到多个主节点上，容量和吞吐一起扩。</p>
+
+  <h3>16384 个槽</h3>
+  <pre><code>槽位 = CRC16(key) mod 16384</code></pre>
+  <p>每个主节点负责一部分槽。客户端访问某个 key 时，先算槽，再找负责这个槽的节点。如果找错了，节点返回 <code>MOVED 3999 10.0.0.2:6379</code>，客户端改连正确的节点。</p>
+
+  <div class="box why">
+    <div class="bt">为什么是 16384 而不是 65536</div>
+    <p>槽位信息要用 bitmap 在节点间传播，16384 位 = 2KB，65536 位 = 8KB。节点间每秒都在心跳交换槽信息，2KB 的开销可以接受，8KB 太浪费。而且 Redis 实例数一般不会超过 1000 个，16384 个槽足够分。</p>
+  </div>
+
+  <h3>hash tag：让相关 key 落在同一个槽</h3>
+  <p>Cluster 下不能跨槽执行多 key 命令（<code>MGET</code>、<code>SINTER</code>、Lua 脚本）。用花括号可以强制同槽：</p>
+  <pre><code>user:{1001}:profile
+user:{1001}:orders      <span class="c"># 花括号内容相同 → 同一个槽 → 可以一起操作</span>
+
+<span class="c"># 这样就能在一个 Lua 脚本里原子操作它们</span></code></pre>
+
+  <h3>最小可用集群</h3>
+  <pre><code><span class="c"># 至少 3 主 3 从（6 个节点），才能在主节点挂掉时自动切换</span>
+redis-cli --cluster create \
+  10.0.0.1:6379 10.0.0.2:6379 10.0.0.3:6379 \
+  10.0.0.4:6379 10.0.0.5:6379 10.0.0.6:6379 \
+  --cluster-replicas 1
+
+redis-cli --cluster check 10.0.0.1:6379
+redis-cli --cluster info 10.0.0.1:6379</code></pre>
+
+  <table>
+    <tr><th style="width:180px">方案</th><th>解决什么</th><th>不解决什么</th></tr>
+    <tr><td>主从</td><td>读扩展、备份</td><td>自动故障转移</td></tr>
+    <tr><td>哨兵</td><td>自动故障转移</td><td>单机容量上限</td></tr>
+    <tr><td>Cluster</td><td>容量 + 吞吐水平扩展、自动切换</td><td>跨槽事务、跨槽 Lua</td></tr>
+  </table>
+
+  <div class="box trap">
+    <div class="bt">Cluster 的四个限制</div>
+    <p>① 只有 db0，不能 <code>SELECT</code>；② 多 key 操作必须同槽；③ Lua 脚本里的 key 必须同槽；④ 事务（MULTI）不能跨节点。<br>
+    另外，Cluster 的故障转移依赖节点间 gossip 协议，网络分区时可能出现"双主"，要靠 <code>cluster-node-timeout</code> 和 <code>min-replicas-to-write</code> 兜底。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c3-4',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c3-3')">← 上一节</button><button class="btn primary" onclick="go('c4-1')">进入第 4 章 →</button></div>
+  </div>
+</section>
+
+<!-- ============ CH4 ============ -->
+<section class="page" id="c4-1" data-ch="第 4 章 · 写代码" data-title="连接与连接池">
+  <div class="kicker">第 4 章 · 01</div>
+  <h2>在代码里连上 Redis</h2>
+  <p class="lead">以 Python（redis-py）为主，Node.js 对照给出。Java 用 Jedis / Lettuce，思路完全一样。</p>
+
+  <h3>安装</h3>
+  <pre><code>pip install redis        <span class="c"># Python</span>
+npm i ioredis            <span class="c"># Node.js</span></code></pre>
+
+  <h3>最小可用示例</h3>
+  <pre><code><span class="k">import</span> redis
+
+<span class="c"># decode_responses=True 让返回值是 str 而不是 bytes</span>
+r = redis.Redis(
+    host=<span class="s">"127.0.0.1"</span>,
+    port=6379,
+    password=<span class="s">None</span>,
+    db=0,
+    decode_responses=<span class="s">True</span>,
+    socket_timeout=2,
+    socket_connect_timeout=2,
+)
+
+r.set(<span class="s">"user:1:name"</span>, <span class="s">"小明"</span>, ex=60)
+<span class="k">print</span>(r.get(<span class="s">"user:1:name"</span>))   <span class="c"># 小明</span>
+<span class="k">print</span>(r.ttl(<span class="s">"user:1:name"</span>))   <span class="c"># 60</span></code></pre>
+
+  <div class="box trap">
+    <div class="bt">最常见的坑：每次请求都新建连接</div>
+    <p><code>redis.Redis()</code> 内部其实自带连接池，但如果你在<strong>每个请求里都 new 一个</strong>，就会不断建连、断连，把时间耗在 TCP 握手和认证上。<strong>正确做法：全局一个客户端实例，进程内复用。</strong></p>
+  </div>
+
+  <pre><code><span class="c"># 显式管理连接池（推荐）</span>
+<span class="k">from</span> redis <span class="k">import</span> ConnectionPool
+
+pool = ConnectionPool(
+    host=<span class="s">"127.0.0.1"</span>, port=6379, db=0,
+    max_connections=50,
+    decode_responses=<span class="s">True</span>,
+    health_check_interval=30,
+)
+r = redis.Redis(connection_pool=pool)</code></pre>
+  <p><code>max_connections</code> 要小于服务端 <code>maxclients</code>（默认 10000），并按"实例数 × 每实例连接数"算总量。</p>
+
+  <h3>Node.js 版本</h3>
+  <pre><code><span class="k">import</span> Redis <span class="k">from</span> <span class="s">"ioredis"</span>;
+
+<span class="k">const</span> redis = <span class="k">new</span> Redis({
+  host: <span class="s">"127.0.0.1"</span>,
+  port: 6379,
+  maxRetriesPerRequest: 3,
+  enableReadyCheck: <span class="k">true</span>,
+});
+
+<span class="k">await</span> redis.set(<span class="s">"user:1:name"</span>, <span class="s">"小明"</span>, <span class="s">"EX"</span>, 60);
+console.log(<span class="k">await</span> redis.get(<span class="s">"user:1:name"</span>));</code></pre>
+
+  <h3>连接参数怎么配</h3>
+  <table>
+    <tr><th style="width:190px">参数</th><th>建议</th></tr>
+    <tr><td><code>socket_timeout</code></td><td>1–3 秒。太长会拖垮上游，太短会误判</td></tr>
+    <tr><td><code>socket_connect_timeout</code></td><td>1–2 秒</td></tr>
+    <tr><td><code>health_check_interval</code></td><td>30 秒，定期探活，避免拿到死连接</td></tr>
+    <tr><td><code>retry_on_timeout</code></td><td>读操作可以开，写操作慎开（可能重复写）</td></tr>
+    <tr><td><code>decode_responses</code></td><td>True，除非存二进制</td></tr>
+  </table>
+
+  <div class="box tip">
+    <div class="bt">认证信息放哪</div>
+    <p>绝对不要硬编码在代码里。用环境变量：<code>REDIS_URL=redis://:password@host:6379/0</code>，然后 <code>redis.from_url(os.environ["REDIS_URL"])</code>。云实例记得 <code>rediss://</code>（多一个 s）表示 TLS。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c4-1',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c3-4')">← 上一节</button><button class="btn primary" onclick="go('c4-2')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c4-2" data-ch="第 4 章 · 写代码" data-title="Pipeline 与事务">
+  <div class="kicker">第 4 章 · 02</div>
+  <h2>Pipeline、事务、Lua：三种"批量"</h2>
+  <p class="lead">Redis 的瓶颈通常不是 CPU，而是<strong>网络往返</strong>。一次 RTT 0.5ms，发 1000 条命令就是 0.5 秒。</p>
+
+  <h3>Pipeline：把命令打包发</h3>
+  <pre><code><span class="c"># 慢：1000 次网络往返</span>
+<span class="k">for</span> i <span class="k">in</span> range(1000):
+    r.set(<span class="s">f"k:{i}"</span>, i)
+
+<span class="c"># 快：1 次往返</span>
+pipe = r.pipeline(transaction=<span class="k">False</span>)
+<span class="k">for</span> i <span class="k">in</span> range(1000):
+    pipe.set(<span class="s">f"k:{i}"</span>, i)
+pipe.execute()</code></pre>
+  <p>注意：Pipeline <strong>不保证原子性</strong>。中间可能插进别的客户端的命令，只是省了网络往返。</p>
+
+  <h3>事务：MULTI / EXEC</h3>
+  <pre><code>MULTI
+SET account:1 100
+DECRBY account:1 30
+EXEC</code></pre>
+  <p>Redis 事务的三个特点，和 MySQL 差别很大：</p>
+  <table>
+    <tr><th style="width:150px">特性</th><th>Redis</th></tr>
+    <tr><td>原子性</td><td>命令一起执行，中间不被插队；但<strong>某条失败不回滚</strong></td></tr>
+    <tr><td>隔离性</td><td>单线程天然隔离</td></tr>
+    <tr><td>持久性</td><td>取决于 AOF 配置</td></tr>
+  </table>
+  <div class="box trap">
+    <div class="bt">"不支持回滚"是什么意思</div>
+    <p>如果 <code>SET k v</code> 成功、<code>INCR k</code> 因为类型错误失败，<code>EXEC</code> 后 <code>SET</code> 的结果<strong>不会撤销</strong>。Redis 认为命令错误是编程错误，应该在开发阶段发现，不该让运行时代价高昂地回滚。<br>
+    所以：<strong>要么全成功要么全失败</strong>这种需求，用 Lua。</p>
+  </div>
+
+  <h3>WATCH：乐观锁</h3>
+  <pre><code>WATCH stock:1001
+val = GET stock:1001        <span class="c"># 客户端读</span>
+<span class="c"># ... 业务计算 ...</span>
+MULTI
+SET stock:1001 &lt;newVal&gt;
+EXEC                        <span class="c"># 如果期间 stock:1001 被别人改过，EXEC 返回 nil，重试</span></code></pre>
+  <p>适合"读-改-写"冲突不高的场景。冲突高时重试成本大，还是用 Lua。</p>
+
+  <h3>Lua：真正的原子操作</h3>
+  <pre><code><span class="c">-- 原子扣库存：够就扣，不够返回 -1</span>
+<span class="k">local</span> stock = <span class="k">tonumber</span>(redis.call(<span class="s">"GET"</span>, KEYS[1]) <span class="k">or</span> <span class="s">"0"</span>)
+<span class="k">local</span> need = <span class="k">tonumber</span>(ARGV[1])
+<span class="k">if</span> stock &lt; need <span class="k">then</span>
+  <span class="k">return</span> -1
+<span class="k">end</span>
+redis.call(<span class="s">"DECRBY"</span>, KEYS[1], need)
+<span class="k">return</span> stock - need</code></pre>
+  <pre><code>r.eval(script, 1, <span class="s">"stock:1001"</span>, 2)</code></pre>
+  <p>Lua 脚本在执行期间<strong>独占</strong> Redis，中间不会插入任何命令，所以"读—判断—写"是一个整体。这是秒杀、分布式锁释放、限流的标配。</p>
+
+  <table>
+    <tr><th style="width:120px">方式</th><th>原子</th><th>省往返</th><th>适合</th></tr>
+    <tr><td>Pipeline</td><td>否</td><td>是</td><td>批量写、批量读</td></tr>
+    <tr><td>MULTI/EXEC</td><td>不被插队，但不回滚</td><td>是</td><td>一组命令一起发</td></tr>
+    <tr><td>Lua</td><td>是</td><td>是</td><td>需要判断逻辑的原子操作</td></tr>
+  </table>
+
+  <div class="box warn">
+    <div class="bt">Lua 的三条铁律</div>
+    <p>① 脚本要短，超过 5ms 就会拖慢所有人（有 <code>busy-reply-threshold</code> 保护，默认 5 秒后开始拒绝其他命令）。<br>
+    ② 脚本里不要写死 key，要用 <code>KEYS[]</code> 传，否则 Cluster 无法路由。<br>
+    ③ 脚本必须可重复执行（幂等），因为网络超时后客户端可能重试。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c4-2',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c4-1')">← 上一节</button><button class="btn primary" onclick="go('c4-3')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c4-3" data-ch="第 4 章 · 写代码" data-title="Cache Aside 与一致性">
+  <div class="kicker">第 4 章 · 03</div>
+  <h2>缓存怎么用：Cache Aside 与一致性</h2>
+  <p class="lead">缓存最难的从来不是"怎么存"，而是"什么时候删"。删早了没意义，删晚了读到脏数据。</p>
+
+  <h3>标准读路径</h3>
+  <pre><code><span class="k">def</span> get_article(aid):
+    key = <span class="s">f"cache:article:{aid}"</span>
+    cached = r.get(key)
+    <span class="k">if</span> cached:
+        <span class="k">return</span> json.loads(cached)          <span class="c"># 命中，直接返回</span>
+
+    row = db.query(<span class="s">"SELECT * FROM article WHERE id=%s"</span>, aid)
+    <span class="k">if</span> <span class="k">not</span> row:
+        r.set(key, <span class="s">"__NULL__"</span>, ex=60)      <span class="c"># 空值也缓存，防穿透</span>
+        <span class="k">return</span> <span class="k">None</span>
+
+    r.set(key, json.dumps(row), ex=300)     <span class="c"># 回填，5 分钟过期</span>
+    <span class="k">return</span> row</code></pre>
+
+  <h3>写路径：先更库，再删缓存</h3>
+  <pre><code><span class="k">def</span> update_article(aid, data):
+    db.update(<span class="s">"article"</span>, aid, data)   <span class="c"># 1. 先写数据库</span>
+    r.delete(<span class="s">f"cache:article:{aid}"</span>)   <span class="c"># 2. 再删缓存（不是更新）</span></code></pre>
+
+  <p>为什么是"删"而不是"更新"？因为并发下更新缓存容易写回旧值：</p>
+  <pre><code><span class="c"># 假设 A、B 两个请求同时更新</span>
+A: 写库 v2
+B: 写库 v3
+B: 更新缓存 v3
+A: 更新缓存 v2     <span class="c"># ← 缓存里留下了旧值 v2，且会一直留到过期</span></code></pre>
+  <p>删缓存就安全得多——下次读的时候自然会回填成最新的。</p>
+
+  <div class="box why">
+    <div class="bt">为什么不是"先删缓存再写库"</div>
+    <p>先删缓存有个经典竞态：删完缓存、还没写库的瞬间，另一个读请求进来，读到旧库值并回填缓存，之后你再写库——缓存就脏了，而且一直脏到过期。<br>
+    "先写库再删缓存"虽然也不是 100% 安全（删缓存失败时仍会脏），但窗口极小，工程上可接受。</p>
+  </div>
+
+  <h3>三种一致性方案，按需选</h3>
+  <table>
+    <tr><th style="width:170px">方案</th><th>做法</th><th>一致性</th></tr>
+    <tr><td>过期兜底</td><td>只设 TTL，不主动删</td><td>最终一致，最多脏 TTL 时长</td></tr>
+    <tr><td>先写库再删缓存</td><td>主流做法</td><td>毫秒级不一致</td></tr>
+    <tr><td>延迟双删</td><td>写完库删一次，500ms 后再删一次</td><td>更稳，但要处理第二次删失败</td></tr>
+    <tr><td>订阅 binlog</td><td>Canal / Debezium 监听数据库变更，异步删缓存</td><td>最可靠，架构复杂</td></tr>
+  </table>
+
+  <div class="box trap">
+    <div class="bt">删缓存失败怎么办</div>
+    <p>删失败 = 脏数据留到过期。所以：① TTL 一定要设，它是最后的兜底；② 删除操作加重试；③ 关键业务用消息队列补偿删除，别只靠一次 <code>DEL</code>。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c4-3',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c4-2')">← 上一节</button><button class="btn primary" onclick="go('c4-4')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c4-4" data-ch="第 4 章 · 写代码" data-title="穿透、击穿、雪崩">
+  <div class="kicker">第 4 章 · 04</div>
+  <h2>缓存三问：穿透、击穿、雪崩</h2>
+  <p class="lead">这三个词面试必问，但很多人背了定义说不出区别。用一句话分清：<strong>穿透是查不存在的，击穿是一个热点过期，雪崩是一批同时过期。</strong></p>
+
+  <div class="grid3">
+    <div class="mini"><h5>穿透</h5><p>查一个数据库里也没有的数据。每次都绕过缓存打到 DB。</p></div>
+    <div class="mini"><h5>击穿</h5><p>某个热点 key 突然过期，瞬间大量请求同时涌向 DB。</p></div>
+    <div class="mini"><h5>雪崩</h5><p>大批 key 在同一时刻过期，或 Redis 整个挂了。</p></div>
+  </div>
+
+  <h3>穿透：两个办法</h3>
+  <p><strong>① 缓存空值</strong>：查不到也写一个 <code>"__NULL__"</code>，TTL 短一点（30–60 秒）。简单，但会被随机 key 攻击撑爆内存。</p>
+  <p><strong>② 布隆过滤器</strong>：把所有存在的 ID 放进一个位数组，查询前先问它"这个 ID 可能存在吗"。说不存在就一定不存在，直接返回。</p>
+  <pre><code>BF.ADD ids 1001
+BF.EXISTS ids 1001     <span class="c"># 1 = 可能存在，0 = 一定不存在</span>
+BF.EXISTS ids 9999     <span class="c"># 0 → 直接返回空，不打 DB</span></code></pre>
+  <p>代价：有假阳性（说可能存在，其实不存在），但没有假阴性（说不存在就一定不存在）。所以它只挡"肯定不存在"的请求。</p>
+
+  <h3>击穿：让一个请求去加载</h3>
+  <pre><code><span class="k">def</span> get_hot(key):
+    v = r.get(key)
+    <span class="k">if</span> v:
+        <span class="k">return</span> v
+
+    lock = <span class="s">f"lock:{key}"</span>
+    <span class="k">if</span> r.set(lock, <span class="s">"1"</span>, nx=<span class="k">True</span>, ex=10):     <span class="c"># 抢到锁的才查库</span>
+        <span class="k">try</span>:
+            v = db.query(key)
+            r.set(key, v, ex=300)
+            <span class="k">return</span> v
+        <span class="k">finally</span>:
+            r.delete(lock)
+    <span class="k">else</span>:
+        time.sleep(0.05)                          <span class="c"># 没抢到，稍等再读缓存</span>
+        <span class="k">return</span> r.get(key)</code></pre>
+  <p>另一种思路是<strong>逻辑过期</strong>：value 里存一个过期时间字段，物理上永不过期。发现逻辑过期时，异步起一个线程去刷新，当前请求先返回旧值。这样用户永远不会等。</p>
+
+  <h3>雪崩：打散 + 兜底</h3>
+  <table>
+    <tr><th style="width:190px">手段</th><th>说明</th></tr>
+    <tr><td>TTL 加随机</td><td><code>ex = 300 + random(0, 60)</code>，避免同一秒集体过期</td></tr>
+    <tr><td>多级缓存</td><td>本地缓存（Caffeine）→ Redis → DB，逐层挡</td></tr>
+    <tr><td>熔断降级</td><td>Redis 挂了直接返回默认值/静态页，别让 DB 被压垮</td></tr>
+    <tr><td>集群 + 哨兵</td><td>避免单点，但注意"整个机房挂了"仍会发生</td></tr>
+    <tr><td>预热</td><td>上线前把热点数据先灌进缓存</td></tr>
+  </table>
+
+  <div class="box tip">
+    <div class="bt">一句话对照</div>
+    <p><strong>穿透</strong>用布隆过滤器挡"不存在的 key"；<strong>击穿</strong>用互斥锁保护"一个热点 key"；<strong>雪崩</strong>用随机 TTL + 降级保护"整个系统"。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c4-4',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c4-3')">← 上一节</button><button class="btn primary" onclick="go('c4-5')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c4-5" data-ch="第 4 章 · 写代码" data-title="分布式锁">
+  <div class="kicker">第 4 章 · 05</div>
+  <h2>分布式锁：三个命令和三个坑</h2>
+  <p class="lead">多台机器要互斥访问同一个资源时，用 Redis 做锁。核心只有一条命令：<code>SET key value NX PX ms</code>。</p>
+
+  <h3>加锁</h3>
+  <pre><code><span class="k">import</span> uuid
+
+token = str(uuid.uuid4())          <span class="c"># 每个请求唯一</span>
+ok = r.set(<span class="s">"lock:order:888"</span>, token, nx=<span class="k">True</span>, px=30000)
+<span class="k">if</span> <span class="k">not</span> ok:
+    <span class="k">raise</span> Busy(<span class="s">"正在处理中"</span>)</code></pre>
+  <p>为什么必须是 <code>NX</code> + <code>PX</code> 一条命令？因为分两步（先 SETNX 再 EXPIRE）中间可能崩掉，锁就永远不过期，变成死锁。Redis 2.6.12 之后 <code>SET</code> 支持这些参数，就是为了解决这个。</p>
+  <p>为什么 value 要放随机 token？为了<strong>释放时能确认"这把锁是我加的"</strong>。</p>
+
+  <h3>释放：必须用 Lua</h3>
+  <pre><code><span class="c">-- 是我的锁才删，避免删掉别人的</span>
+<span class="k">if</span> redis.call(<span class="s">"GET"</span>, KEYS[1]) == ARGV[1] <span class="k">then</span>
+  <span class="k">return</span> redis.call(<span class="s">"DEL"</span>, KEYS[1])
+<span class="k">end</span>
+<span class="k">return</span> 0</code></pre>
+  <p>如果写成"先 GET 判断，再 DEL"，两步之间锁可能已经过期并被别人拿走，你就会删掉别人的锁。Lua 保证判断和删除是一体的。</p>
+
+  <h3>三个必须知道的坑</h3>
+  <div class="box trap">
+    <div class="bt">坑 1 · 业务比锁的过期时间还长</div>
+    <p>锁 30 秒过期，业务跑了 40 秒。第 31 秒别人拿到锁，两个进程同时操作——锁失效了。<br>
+    <strong>解法</strong>：① 估准业务耗时，宁可设长；② 用"看门狗"后台线程定期续期（Redisson 就是这么做的）；③ 业务里加幂等，即使锁失效也不出错。</p>
+  </div>
+  <div class="box trap">
+    <div class="bt">坑 2 · 主从切换丢锁</div>
+    <p>客户端在主库加了锁，主库还没同步给从库就挂了，从库升主——锁没了。<br>
+    <strong>解法</strong>：<code>WAIT</code> 等同步，或者用 Redlock（多节点多数派加锁）。但 Redlock 本身也有争议（Martin Kleppmann 的著名质疑），高一致场景建议用 ZooKeeper / etcd。</p>
+  </div>
+  <div class="box trap">
+    <div class="bt">坑 3 · 把锁当万能药</div>
+    <p>能用数据库唯一索引、乐观锁版本号解决的，就别引入分布式锁。锁会带来串行化、超时、死锁、续期一堆问题，能用无锁方案就用无锁。</p>
+  </div>
+
+  <h3>Redlock 到底靠不靠谱</h3>
+  <table>
+    <tr><th style="width:150px">观点</th><th>理由</th></tr>
+    <tr><td>antirez（作者）</td><td>5 个独立节点，多数派加锁成功即认为持锁，能容忍少数节点故障</td></tr>
+    <tr><td>Kleppmann（批评者）</td><td>依赖时钟假设，GC 停顿或网络延迟会让"持锁"判断失效；不能提供严格互斥</td></tr>
+  </table>
+  <p>结论：<strong>Redis 锁适合"提高效率"（避免重复计算），不适合"保证正确性"（金融扣款）</strong>。后者要靠数据库约束或共识系统。</p>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c4-5',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c4-4')">← 上一节</button><button class="btn primary" onclick="go('c4-6')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c4-6" data-ch="第 4 章 · 写代码" data-title="限流">
+  <div class="kicker">第 4 章 · 06</div>
+  <h2>限流：三种算法，一个比一个准</h2>
+  <p class="lead">接口被刷、爬虫打爆、下游扛不住——都需要限流。Redis 的原子计数让这件事变得很简单。</p>
+
+  <h3>① 固定窗口：最简单，但有临界问题</h3>
+  <pre><code><span class="k">def</span> allow(user, limit=100, window=60):
+    key = <span class="s">f"rate:{user}:{int(time.time()) // window}"</span>
+    n = r.incr(key)
+    <span class="k">if</span> n == 1:
+        r.expire(key, window)
+    <span class="k">return</span> n &lt;= limit</code></pre>
+  <p>问题：窗口边界可能放行 2 倍流量。比如限制 100 次/分钟，用户在第 59 秒发 100 次，第 61 秒又发 100 次——两秒内 200 次。</p>
+
+  <h3>② 滑动窗口：用 ZSet 精确控制</h3>
+  <pre><code><span class="k">def</span> allow(user, limit=100, window=60):
+    key = <span class="s">f"rate:{user}"</span>
+    now = time.time()
+    pipe = r.pipeline()
+    pipe.zremrangebyscore(key, 0, now - window)   <span class="c"># 清掉窗口外的</span>
+    pipe.zcard(key)
+    pipe.zadd(key, {str(now): now})
+    pipe.expire(key, window)
+    _, count, *_ = pipe.execute()
+    <span class="k">return</span> count &lt; limit</code></pre>
+  <p>精确，但每个请求都要存一条记录，高 QPS 下内存和 CPU 都不便宜。</p>
+
+  <h3>③ 令牌桶：能应对突发，工业界最常用</h3>
+  <pre><code><span class="c">-- KEYS[1]=桶  ARGV: 容量, 速率(个/秒), 当前时间, 请求量</span>
+<span class="k">local</span> cap = <span class="k">tonumber</span>(ARGV[1])
+<span class="k">local</span> rate = <span class="k">tonumber</span>(ARGV[2])
+<span class="k">local</span> now = <span class="k">tonumber</span>(ARGV[3])
+<span class="k">local</span> need = <span class="k">tonumber</span>(ARGV[4])
+
+<span class="k">local</span> data = redis.call(<span class="s">"HMGET"</span>, KEYS[1], <span class="s">"tokens"</span>, <span class="s">"ts"</span>)
+<span class="k">local</span> tokens = <span class="k">tonumber</span>(data[1]) <span class="k">or</span> cap
+<span class="k">local</span> ts = <span class="k">tonumber</span>(data[2]) <span class="k">or</span> now
+
+<span class="c">-- 按时间流逝补充令牌</span>
+tokens = math.min(cap, tokens + (now - ts) * rate)
+
+<span class="k">if</span> tokens &lt; need <span class="k">then</span>
+  redis.call(<span class="s">"HMSET"</span>, KEYS[1], <span class="s">"tokens"</span>, tokens, <span class="s">"ts"</span>, now)
+  <span class="k">return</span> 0
+<span class="k">end</span>
+
+redis.call(<span class="s">"HMSET"</span>, KEYS[1], <span class="s">"tokens"</span>, tokens - need, <span class="s">"ts"</span>, now)
+redis.call(<span class="s">"EXPIRE"</span>, KEYS[1], math.ceil(cap / rate) + 1)
+<span class="k">return</span> 1</code></pre>
+  <p>令牌桶的好处：允许短时突发（桶里攒了令牌），又能限制长期平均速率。Nginx、Sentinel、Guava RateLimiter 都是这个思路。</p>
+
+  <table>
+    <tr><th style="width:140px">算法</th><th>优点</th><th>缺点</th></tr>
+    <tr><td>固定窗口</td><td>实现最简单，内存小</td><td>临界点可能双倍放行</td></tr>
+    <tr><td>滑动窗口</td><td>精确</td><td>内存随 QPS 增长</td></tr>
+    <tr><td>令牌桶</td><td>允许突发，平滑</td><td>要写 Lua</td></tr>
+    <tr><td>漏桶</td><td>输出绝对平滑</td><td>不允许突发</td></tr>
+  </table>
+
+  <div class="box warn">
+    <div class="bt">限流放哪一层</div>
+    <p>网关层（Nginx / API Gateway）做粗粒度全局限流，应用层做用户级细粒度限流。别只在应用层做——攻击流量会先打满你的连接数。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c4-6',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c4-5')">← 上一节</button><button class="btn primary" onclick="go('c5-1')">进入第 5 章 →</button></div>
+  </div>
+</section>
+
+<!-- ============ CH5 ============ -->
+<section class="page" id="c5-1" data-ch="第 5 章 · 实战" data-title="排行榜与点赞">
+  <div class="kicker">第 5 章 · 01</div>
+  <h2>实战一：排行榜 + 点赞</h2>
+  <p class="lead">把前面学的 ZSet 和 Set 拼起来，做一个"文章热度榜 + 点赞去重"的完整模块。</p>
+
+  <h3>数据结构设计</h3>
+  <table>
+    <tr><th style="width:230px">Key</th><th>类型</th><th>作用</th></tr>
+    <tr><td><code>rank:hot:20261202</code></td><td>ZSet</td><td>当天热度榜，score = 热度</td></tr>
+    <tr><td><code>post:1001:likes</code></td><td>Set</td><td>点赞用户 ID 集合，去重</td></tr>
+    <tr><td><code>post:1001:meta</code></td><td>Hash</td><td>标题、作者、点赞数缓存</td></tr>
+  </table>
+
+  <h3>点赞（幂等）</h3>
+  <pre><code><span class="k">def</span> like(post_id, user_id):
+    day = time.strftime(<span class="s">"%Y%m%d"</span>)
+    pipe = r.pipeline()
+    pipe.sadd(<span class="s">f"post:{post_id}:likes"</span>, user_id)      <span class="c"># 返回 1=新点赞</span>
+    pipe.zincrby(<span class="s">f"rank:hot:{day}"</span>, 1, post_id)        <span class="c"># 热度 +1</span>
+    added, _ = pipe.execute()
+    <span class="k">return</span> added == 1</code></pre>
+  <p>要点：<code>SADD</code> 的返回值天然实现了幂等——重复点赞不会重复加热度。Pipeline 把两次操作合成一次往返。</p>
+
+  <h3>取消点赞</h3>
+  <pre><code><span class="k">def</span> unlike(post_id, user_id):
+    day = time.strftime(<span class="s">"%Y%m%d"</span>)
+    pipe = r.pipeline()
+    pipe.srem(<span class="s">f"post:{post_id}:likes"</span>, user_id)
+    pipe.zincrby(<span class="s">f"rank:hot:{day}"</span>, -1, post_id)
+    removed, _ = pipe.execute()
+    <span class="k">return</span> removed == 1</code></pre>
+  <div class="box trap">
+    <div class="bt">注意</div>
+    <p>不能无脑 <code>ZINCRBY -1</code>，要先确认 <code>SREM</code> 真的删掉了（返回 1）。否则用户重复点"取消"，热度会被扣成负数。<strong>用返回值做条件判断</strong>是这类操作的关键。</p>
+  </div>
+
+  <h3>查榜</h3>
+  <pre><code><span class="k">def</span> top(day, n=10):
+    ids = r.zrevrange(<span class="s">f"rank:hot:{day}"</span>, 0, n - 1, withscores=<span class="k">True</span>)
+    <span class="k">return</span> [{<span class="s">"id"</span>: i, <span class="s">"score"</span>: s} <span class="k">for</span> i, s <span class="k">in</span> ids]
+
+<span class="k">def</span> my_rank(post_id, day):
+    rank = r.zrevrank(<span class="s">f"rank:hot:{day}"</span>, post_id)
+    <span class="k">return</span> rank + 1 <span class="k">if</span> rank <span class="k">is not</span> <span class="k">None</span> <span class="k">else</span> <span class="k">None</span></code></pre>
+
+  <h3>加分项：热度不能只看点赞</h3>
+  <p>真实榜单通常是加权公式，比如 Hacker News 的：</p>
+  <pre><code>score = (点赞数 - 1) / (发布小时数 + 2) ^ 1.8</code></pre>
+  <p>这样新内容有机会冒头，老内容会自然衰减。把算好的 score 直接 <code>ZADD</code> 进去即可——ZSet 只关心分数，不关心你怎么算的。</p>
+
+  <h3>过期与归档</h3>
+  <pre><code>EXPIRE rank:hot:20261202 604800   <span class="c"># 榜单保留 7 天</span></code></pre>
+  <p>按天分 key 的好处：查"昨天的榜"不用额外计算，过期自动清理，也不会出现一个 ZSet 无限膨胀。</p>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c5-1',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c4-6')">← 上一节</button><button class="btn primary" onclick="go('c5-2')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c5-2" data-ch="第 5 章 · 实战" data-title="延时队列与 Stream">
+  <div class="kicker">第 5 章 · 02</div>
+  <h2>实战二：订单超时取消</h2>
+  <p class="lead">"下单 30 分钟未支付自动取消"——这是最经典的延时任务。给你两个方案，从简到稳。</p>
+
+  <h3>方案 A · ZSet 轮询（简单）</h3>
+  <pre><code><span class="c"># 下单时写入，score = 到期时间戳</span>
+r.zadd(<span class="s">"delay:order"</span>, {<span class="s">f"order:{oid}"</span>: time.time() + 1800})
+
+<span class="c"># 消费者每秒捞一批到期的</span>
+<span class="k">def</span> poll():
+    <span class="k">while</span> <span class="k">True</span>:
+        now = time.time()
+        items = r.zrangebyscore(<span class="s">"delay:order"</span>, 0, now, start=0, num=20)
+        <span class="k">for</span> item <span class="k">in</span> items:
+            <span class="k">if</span> r.zrem(<span class="s">"delay:order"</span>, item):   <span class="c"># 抢占成功才处理</span>
+                cancel_order(item)
+        time.sleep(1)</code></pre>
+  <p><strong>关键点</strong>：<code>zrem</code> 的返回值是"抢锁"——多个消费者同时捞到同一条，只有一个能删成功，避免重复取消。<br>
+  <strong>缺点</strong>：轮询有 1 秒延迟；消费者崩了，这条任务就丢了（已经 zrem 掉了）。</p>
+
+  <h3>方案 B · Stream + 消费组（可靠）</h3>
+  <pre><code><span class="c"># 生产：ID 用 * 让 Redis 生成，含时间戳</span>
+XADD orders * orderId 888 action cancelAt 1733136000
+
+<span class="c"># 建组，$ 表示只消费新消息</span>
+XGROUP CREATE orders workers $ MKSTREAM
+
+<span class="c"># 消费：&gt; 表示从未分配的消息开始</span>
+XREADGROUP GROUP workers c1 COUNT 10 BLOCK 2000 STREAMS orders &gt;
+
+<span class="c"># 处理成功才 ACK</span>
+XACK orders workers 1733136000000-0
+
+<span class="c"># 崩溃恢复：查 pending 里超过 60 秒没 ACK 的，重新分配</span>
+XAUTOCLAIM orders workers c2 60000 0-0 COUNT 10</code></pre>
+  <p>Stream 的三个保证：消息不会因为消费者崩溃而丢（在 PEL 里）；可以多消费者分摊（消费组）；可以重投（<code>XAUTOCLAIM</code>）。</p>
+
+  <table>
+    <tr><th style="width:170px">对比</th><th>ZSet 轮询</th><th>Stream</th></tr>
+    <tr><td>实现复杂度</td><td>低</td><td>中</td></tr>
+    <tr><td>可靠性</td><td>可能丢</td><td>ACK + 重投</td></tr>
+    <tr><td>延迟精度</td><td>取决于轮询间隔</td><td>BLOCK 阻塞，毫秒级</td></tr>
+    <tr><td>适合</td><td>内部任务、可容忍丢失</td><td>订单、支付等关键流程</td></tr>
+  </table>
+
+  <div class="box warn">
+    <div class="bt">别把 Redis 当 Kafka 用</div>
+    <p>Stream 能撑住中小规模，但消息堆积超过内存就完蛋（Redis 是内存存储），也没有分区副本。日均百万级以上、要求持久化多副本的场景，老老实实上 Kafka / RocketMQ / Pulsar。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c5-2',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c5-1')">← 上一节</button><button class="btn primary" onclick="go('c5-3')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c5-3" data-ch="第 5 章 · 实战" data-title="秒杀扣库存">
+  <div class="kicker">第 5 章 · 03</div>
+  <h2>实战三：秒杀扣库存（Lua 原子）</h2>
+  <p class="lead">1000 件库存，10 万人抢。核心要求：不能超卖、不能少卖、不能把 Redis 打挂。</p>
+
+  <h3>第一版：GET 再 DECR（错）</h3>
+  <pre><code>stock = r.get(<span class="s">"stock:1001"</span>)
+<span class="k">if</span> int(stock) &gt; 0:
+    r.decr(<span class="s">"stock:1001"</span>)     <span class="c"># ← 两步之间被别人插队，必然超卖</span></code></pre>
+
+  <h3>第二版：Lua 原子扣减</h3>
+  <pre><code><span class="c">-- 返回：>=0 剩余库存；-1 库存不足；-2 重复购买</span>
+<span class="k">local</span> stock = <span class="k">tonumber</span>(redis.call(<span class="s">"GET"</span>, KEYS[1]) <span class="k">or</span> <span class="s">"0"</span>)
+<span class="k">if</span> stock &lt;= 0 <span class="k">then</span>
+  <span class="k">return</span> -1
+<span class="k">end</span>
+
+<span class="c">-- 一人一单：用 Set 做去重</span>
+<span class="k">if</span> redis.call(<span class="s">"SISMEMBER"</span>, KEYS[2], ARGV[1]) == 1 <span class="k">then</span>
+  <span class="k">return</span> -2
+<span class="k">end</span>
+
+redis.call(<span class="s">"DECR"</span>, KEYS[1])
+redis.call(<span class="s">"SADD"</span>, KEYS[2], ARGV[1])
+<span class="k">return</span> stock - 1</code></pre>
+  <pre><code>r.eval(script, 2, <span class="s">"stock:1001"</span>, <span class="s">"bought:1001"</span>, user_id)</code></pre>
+  <p>两个 key 必须同槽（Cluster 下），用 hash tag 保证：<code>stock:{1001}</code> 和 <code>bought:{1001}</code>。</p>
+
+  <h3>第三版：真正能上线的流程</h3>
+  <ol>
+    <li><strong>前端限流</strong>：按钮置灰、验证码、答题，先挡掉 90% 的机器请求。</li>
+    <li><strong>网关限流</strong>：按 IP / 用户维度限速。</li>
+    <li><strong>Redis 预扣</strong>：Lua 原子扣减，成功才继续。</li>
+    <li><strong>发消息</strong>：把订单写入 Stream / MQ，异步落库。</li>
+    <li><strong>DB 兜底</strong>：数据库用 <code>UPDATE stock SET n=n-1 WHERE id=? AND n&gt;0</code> 再校验一次。</li>
+    <li><strong>超时回补</strong>：15 分钟未支付，把库存加回 Redis。</li>
+  </ol>
+  <pre><code><span class="c"># DB 层的最后一道防线，永远不会超卖</span>
+UPDATE stock SET count = count - 1
+WHERE id = 1001 AND count &gt; 0;
+<span class="c"># 影响行数 = 0 说明没扣到，回滚 Redis</span></code></pre>
+
+  <div class="box trap">
+    <div class="bt">三个必踩的坑</div>
+    <p>① <strong>先扣 Redis 再落库失败</strong>：库存少了但没订单，要补偿（回补库存）。<br>
+    ② <strong>回补时用 INCR 而不校验上限</strong>：可能把库存加超，用 Lua 判断"不超过初始值"。<br>
+    ③ <strong>大 key 热点</strong>：单个 <code>stock:1001</code> 被打到几十万 QPS，考虑分桶（<code>stock:1001:0..9</code>，每桶 100 件）。</p>
+  </div>
+
+  <div class="box tip">
+    <div class="bt">一句话原则</div>
+    <p>Redis 负责"挡住流量"，数据库负责"保证正确"。任何只靠 Redis 的一致性承诺，在故障面前都不成立。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c5-3',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c5-2')">← 上一节</button><button class="btn primary" onclick="go('c6-1')">进入第 6 章 →</button></div>
+  </div>
+</section>
+
+<!-- ============ CH6 ============ -->
+<section class="page" id="c6-1" data-ch="第 6 章 · 上线与面试" data-title="生产 checklist">
+  <div class="kicker">第 6 章 · 01</div>
+  <h2>上线前必须做的 12 件事</h2>
+  <p class="lead">默认配置的 Redis 是给开发用的，不是给生产用的。下面每一条都对应真实事故。</p>
+
+  <h3>安全</h3>
+  <table>
+    <tr><th style="width:220px">配置</th><th>为什么</th></tr>
+    <tr><td><code>bind 127.0.0.1 内网IP</code></td><td>别监听 0.0.0.0，公网暴露等于送数据</td></tr>
+    <tr><td><code>protected-mode yes</code></td><td>没密码时拒绝外部连接</td></tr>
+    <tr><td><code>requirepass &lt;强密码&gt;</code></td><td>至少 32 位随机串</td></tr>
+    <tr><td>ACL 分账号</td><td>6.0+：<code>ACL SETUSER app on &gt;pwd ~cache:* +get +set</code></td></tr>
+    <tr><td><code>rename-command FLUSHALL ""</code></td><td>禁用危险命令（或用 ACL 限制）</td></tr>
+    <tr><td>不开公网端口</td><td>要远程访问走跳板机 / 专线 / TLS</td></tr>
+  </table>
+  <div class="box trap">
+    <div class="bt">最危险的一条</div>
+    <p>Redis 默认无密码 + 监听所有网卡。历史上大量服务器被植入挖矿程序，入口就是暴露在公网的 6379。上线前先 <code>ss -lntp | grep 6379</code> 看一眼监听地址。</p>
+  </div>
+
+  <h3>稳定性</h3>
+  <table>
+    <tr><th style="width:220px">配置</th><th>建议值</th></tr>
+    <tr><td><code>maxmemory</code></td><td>物理内存 × 0.7</td></tr>
+    <tr><td><code>maxmemory-policy</code></td><td>缓存用 <code>allkeys-lru</code></td></tr>
+    <tr><td><code>timeout</code></td><td>300（空闲连接超时，防连接泄漏）</td></tr>
+    <tr><td><code>tcp-keepalive</code></td><td>300</td></tr>
+    <tr><td><code>maxclients</code></td><td>按业务算，同时调大 <code>ulimit -n</code></td></tr>
+    <tr><td><code>slowlog-log-slower-than</code></td><td>10000（10ms，超过就记）</td></tr>
+    <tr><td><code>lazyfree-lazy-eviction</code></td><td>yes（异步释放，减少卡顿）</td></tr>
+  </table>
+
+  <h3>可观测</h3>
+  <pre><code>INFO memory        <span class="c"># used_memory / mem_fragmentation_ratio</span>
+INFO stats         <span class="c"># keyspace_hits / keyspace_misses → 命中率</span>
+INFO replication   <span class="c"># 主从 offset 差、连接状态</span>
+INFO clients       <span class="c"># connected_clients</span>
+SLOWLOG GET 10     <span class="c"># 最近 10 条慢查询</span>
+LATENCY DOCTOR     <span class="c"># 延迟诊断</span></code></pre>
+  <p>四个必看指标：</p>
+  <table>
+    <tr><th style="width:200px">指标</th><th>健康值</th></tr>
+    <tr><td>缓存命中率</td><td>&gt; 90%（低于 80% 说明 key 设计或 TTL 有问题）</td></tr>
+    <tr><td><code>mem_fragmentation_ratio</code></td><td>1.0–1.5，&gt; 1.5 考虑 <code>activedefrag yes</code></td></tr>
+    <tr><td><code>evicted_keys</code></td><td>持续增长说明内存不够，要扩容或调 TTL</td></tr>
+    <tr><td><code>rejected_connections</code></td><td>&gt; 0 说明连接数打满</td></tr>
+  </table>
+
+  <div class="box tip">
+    <div class="bt">最小监控方案</div>
+    <p>Prometheus + <code>redis_exporter</code> + Grafana 官方看板，半小时能搭完。至少配三条告警：内存 &gt; 80%、命中率 &lt; 80%、主从延迟 &gt; 10 秒。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c6-1',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c5-3')">← 上一节</button><button class="btn primary" onclick="go('c6-2')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c6-2" data-ch="第 6 章 · 上线与面试" data-title="故障排查">
+  <div class="kicker">第 6 章 · 02</div>
+  <h2>五个高频故障，和排查顺序</h2>
+  <p class="lead">线上 Redis 出问题，90% 落在这五类。记住症状，比记命令更有用。</p>
+
+  <h3>① 内存满了 / OOM</h3>
+  <p><strong>症状</strong>：写请求报 <code>OOM command not allowed when used memory &gt; 'maxmemory'</code>；或进程被系统杀掉。</p>
+  <p><strong>排查</strong>：<code>INFO memory</code> 看 <code>used_memory</code> 和 <code>maxmemory</code>；<code>INFO stats</code> 看 <code>evicted_keys</code>。<br>
+  <strong>处理</strong>：调大 maxmemory / 加节点 / 缩短 TTL / 找大 key 拆掉。<strong>不要</strong>直接 <code>FLUSHALL</code>。</p>
+
+  <h3>② 变慢了</h3>
+  <p><strong>排查顺序</strong>：</p>
+  <ol>
+    <li><code>SLOWLOG GET 10</code> —— 有没有慢命令（<code>KEYS</code>、<code>HGETALL</code> 大 key、<code>SINTER</code> 大集合）。</li>
+    <li><code>INFO commandstats</code> —— 哪个命令调用次数异常。</li>
+    <li><code>LATENCY DOCTOR</code> —— 有没有 fork 阻塞、AOF 重写。</li>
+    <li>看网络：带宽打满、连接数过多、客户端超时设置太短。</li>
+    <li>看机器：CPU steal、swap 使用（用了 swap 就一定慢）。</li>
+  </ol>
+
+  <h3>③ 连接数打满</h3>
+  <p><strong>症状</strong>：<code>ERR max number of clients reached</code>。<br>
+  <strong>原因</strong>：客户端没复用连接（每请求新建）、连接池泄漏、<code>timeout</code> 没配。<br>
+  <strong>处理</strong>：<code>INFO clients</code> 看数量；<code>CLIENT LIST</code> 看来源 IP；加 <code>timeout 300</code>；检查代码里的连接池。</p>
+
+  <h3>④ 主从延迟大</h3>
+  <p><strong>排查</strong>：<code>INFO replication</code> 里主库的 <code>master_repl_offset</code> 减去从库的 <code>slave_repl_offset</code>，差值就是积压字节数。<br>
+  <strong>原因</strong>：主库写入太猛、从库配置差、网络抖动、从库在做 <code>BGSAVE</code>。<br>
+  <strong>处理</strong>：调大 <code>repl-backlog-size</code>；从库别跑重活；必要时加分片。</p>
+
+  <h3>⑤ 缓存命中率突然下降</h3>
+  <p><strong>可能</strong>：① 大量 key 同时过期（雪崩）；② 新上线代码 key 前缀变了；③ 内存淘汰把热数据删了；④ 缓存被清空过（重启没持久化）。<br>
+  <strong>排查</strong>：<code>INFO stats</code> 看 hit/miss 比例变化的时间点，对齐发布记录。</p>
+
+  <table>
+    <tr><th style="width:190px">命令</th><th>用途</th></tr>
+    <tr><td><code>INFO [section]</code></td><td>一切排查的起点</td></tr>
+    <tr><td><code>SLOWLOG GET</code></td><td>慢查询</td></tr>
+    <tr><td><code>CLIENT LIST</code></td><td>谁在连、连了多少</td></tr>
+    <tr><td><code>MEMORY USAGE key</code></td><td>单 key 占用</td></tr>
+    <tr><td><code>--bigkeys / --hotkeys</code></td><td>扫大 key / 热 key</td></tr>
+    <tr><td><code>LATENCY DOCTOR</code></td><td>延迟诊断建议</td></tr>
+    <tr><td><code>MONITOR</code></td><td>实时命令流（仅短时调试）</td></tr>
+  </table>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c6-2',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c6-1')">← 上一节</button><button class="btn primary" onclick="go('c6-3')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c6-3" data-ch="第 6 章 · 上线与面试" data-title="面试 20 问">
+  <div class="kicker">第 6 章 · 03</div>
+  <h2>20 个问题，自测你有没有学懂</h2>
+  <p class="lead">先自己想，再点开看答案。能答上 15 个，基本可以写进简历了。</p>
+
+  <details><summary>Redis 为什么快？</summary><p>纯内存操作；命令执行单线程，无锁竞争和线程切换；IO 多路复用（epoll）支撑高并发连接；数据结构针对场景优化（listpack、跳表、intset）；RESP 协议简单，解析开销小。</p></details>
+  <details><summary>单线程怎么处理上万个连接？</summary><p>用的是 IO 多路复用：一个线程通过 epoll 同时监听所有 socket，谁有数据就处理谁，不需要为每个连接开线程。6.0 之后网络读写也改成多线程，但命令执行仍是单线程，所以不存在并发写冲突。</p></details>
+  <details><summary>五种基本类型分别适合什么场景？</summary><p>String：缓存、计数、分布式锁；Hash：对象、购物车；List：队列、栈、时间线；Set：去重、交并差、抽奖；ZSet：排行榜、延时队列、带权去重。</p></details>
+  <details><summary>Hash 和 String 存对象怎么选？</summary><p>需要单独读写某些字段、字段数不多 → Hash（省内存、可局部更新、HINCRBY 原子）。只是整块缓存接口响应、不需要改字段 → String 存 JSON 更直接。</p></details>
+  <details><summary>ZSet 底层是什么？为什么用跳表不用红黑树？</summary><p>跳表 + 哈希表（dict 存 member→score，skiplist 按 score 排序）。跳表实现更简单、范围查询天然友好（找到起点顺着底层链表走）、并发修改只需局部调整，且内存开销可控。</p></details>
+  <details><summary>过期键是怎么删除的？</summary><p>惰性删除（访问时才判断）+ 定期删除（每秒 10 次，随机抽 20 个带 TTL 的 key，过期比例超 25% 就再来一轮）。所以过期 key 不会立刻消失，可能仍占内存。</p></details>
+  <details><summary>内存满了会怎样？</summary><p>看 maxmemory-policy。noeviction 直接报 OOM 错误；其他策略按 LRU/LFU/random/ttl 淘汰。缓存场景必须配淘汰策略，否则写请求全部失败。</p></details>
+  <details><summary>LRU 和 LFU 的区别？</summary><p>LRU 看"最近有没有用"，LFU 看"用了多少次"。LFU 能避免偶发的全表扫描把热数据挤掉。Redis 的 LRU 是近似实现（随机采样 5 个挑最久未用）。</p></details>
+  <details><summary>RDB 和 AOF 怎么选？</summary><p>都要。RDB 文件小、恢复快，适合备份和主从全量同步；AOF 最多丢 1 秒（everysec），适合数据敏感业务。生产推荐 AOF + rdb-preamble，两者兼得。</p></details>
+  <details><summary>BGSAVE 会阻塞吗？</summary><p>会 fork 子进程，fork 本身在实例很大时会阻塞几十到几百毫秒。子进程写快照期间主进程继续服务，但写入频繁时 COW 会额外占内存（可能接近翻倍），所以要留 30% 内存余量。</p></details>
+  <details><summary>主从复制是同步还是异步？</summary><p>异步。主库写完立即返回，不等从库确认，所以可能丢最后几条数据，也可能读到旧值。要强一点用 WAIT 命令，但会增加延迟。</p></details>
+  <details><summary>哨兵和集群的区别？</summary><p>哨兵解决"自动故障转移"，数据仍在一台机器上，容量受单机限制；Cluster 解决"分片扩容"，16384 个槽分到多主，同时具备自动切换能力，但限制多（只有 db0、多 key 要同槽）。</p></details>
+  <details><summary>为什么 Cluster 是 16384 个槽？</summary><p>槽位用 bitmap 在节点间传播，16384 位 = 2KB，65536 位 = 8KB；心跳每秒都在发，2KB 更划算。且实例数一般不超过 1000，16384 个槽足够分配。</p></details>
+  <details><summary>Pipeline 和事务的区别？</summary><p>Pipeline 只是把命令打包一次发送，省网络往返，不保证原子性；MULTI/EXEC 保证命令连续执行不被插队，但出错不回滚。要"判断+写入"原子，用 Lua。</p></details>
+  <details><summary>Redis 事务支持回滚吗？</summary><p>不支持。命令语法错误会在入队时报错；运行时错误（如类型不符）只影响那一条，其他命令照常生效，不会撤销。Redis 认为这类错误应在开发阶段避免。</p></details>
+  <details><summary>缓存穿透、击穿、雪崩分别怎么解决？</summary><p>穿透（查不存在的数据）：缓存空值 + 布隆过滤器。击穿（单个热点过期）：互斥锁重建 + 逻辑过期。雪崩（大批同时过期或实例挂）：TTL 加随机、多级缓存、熔断降级、集群。</p></details>
+  <details><summary>为什么先更新数据库再删缓存？</summary><p>先删缓存再写库，中间有读请求会把旧值回填，脏数据留存更久。先写库再删缓存窗口极小。更稳的做法是延迟双删或订阅 binlog 异步删。</p></details>
+  <details><summary>分布式锁怎么实现？有什么坑？</summary><p>SET key uuid NX PX 30000 加锁，Lua 比对 value 后删除释放。坑：业务超时锁提前释放（要续期/看门狗）、主从切换丢锁（WAIT 或 Redlock）、释放时误删别人的锁（必须比对 token）。</p></details>
+  <details><summary>Redlock 有什么争议？</summary><p>Kleppmann 认为它依赖时钟和网络假设，GC 停顿会让客户端在"以为持锁"时锁已失效，无法提供严格互斥；antirez 认为多数派加锁已足够。结论：Redis 锁适合提效，不适合要求强正确的场景。</p></details>
+  <details><summary>Redis 能当数据库用吗？</summary><p>技术上可以（有持久化、复制、集群），但代价是内存成本高、持久化仍有丢数据窗口、没有 SQL 和事务。合理定位是"热数据层"，冷数据落 MySQL/PostgreSQL。</p></details>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c6-3',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c6-2')">← 上一节</button><button class="btn primary" onclick="go('c6-4')">下一节 →</button></div>
+  </div>
+</section>
+
+<section class="page" id="c6-4" data-ch="第 6 章 · 上线与面试" data-title="30 天计划">
+  <div class="kicker">第 6 章 · 04</div>
+  <h2>30 天，每天 40 分钟</h2>
+  <p class="lead">不要一次看完。Redis 是练出来的，不是读出来的。下面这张表按"输入 → 输出"设计，每天都有可交付物。</p>
+
+  <table class="plan">
+    <tr><th style="width:110px">时间</th><th>做什么</th><th style="width:190px">当天产出</th></tr>
+    <tr><td>D1–D2</td><td>第 0 章 + 装好环境，把 20 条命令在练习台敲一遍</td><td>能独立连上 Redis</td></tr>
+    <tr><td>D3–D4</td><td>String + Hash，做"用户资料 + 浏览量计数"</td><td>一个小脚本</td></tr>
+    <tr><td>D5–D6</td><td>List + Set，做"任务队列 + 点赞去重"</td><td>两个函数</td></tr>
+    <tr><td>D7–D8</td><td>ZSet，做排行榜（含热度公式）</td><td>可运行的榜单</td></tr>
+    <tr><td>D9</td><td>复习五种类型，默写命令表</td><td>一张自己的速查表</td></tr>
+    <tr><td>D10–D11</td><td>第 2 章：过期、淘汰、大 key、SCAN</td><td>能解释 TTL 的三个返回值</td></tr>
+    <tr><td>D12–D14</td><td>第 3 章：配 RDB + AOF，做主从，起哨兵</td><td>本地三节点环境</td></tr>
+    <tr><td>D15–D16</td><td>第 4 章：Python 连接池 + Pipeline + Lua</td><td>能跑通的 demo</td></tr>
+    <tr><td>D17–D18</td><td>给一个真实接口加缓存（Cache Aside）</td><td>带缓存的接口</td></tr>
+    <tr><td>D19–D20</td><td>实现布隆过滤器 + 互斥锁重建</td><td>防穿透/击穿代码</td></tr>
+    <tr><td>D21–D22</td><td>分布式锁 + 续期</td><td>可复用的锁工具类</td></tr>
+    <tr><td>D23–D24</td><td>限流（固定窗口 → 令牌桶）</td><td>一个限流中间件</td></tr>
+    <tr><td>D25–D27</td><td>秒杀实战：Lua 扣库存 + 异步落库 + 补偿</td><td>完整链路</td></tr>
+    <tr><td>D28–D29</td><td>第 6 章：生产配置 + 监控 + 故障演练</td><td>一份上线 checklist</td></tr>
+    <tr><td>D30</td><td>面试 20 问自测，补薄弱点</td><td>能讲清 15 个以上</td></tr>
+  </table>
+
+  <h3>每天怎么练</h3>
+  <div class="grid3">
+    <div class="mini"><h5>10 分钟看</h5><p>读一节，别贪多。看不懂的地方先记下来，往下走。</p></div>
+    <div class="mini"><h5>20 分钟敲</h5><p>把示例命令全敲一遍，故意敲错几次，看报错长什么样。</p></div>
+    <div class="mini"><h5>10 分钟写</h5><p>用自己的话写三行总结，发给自己。能写出来才算懂。</p></div>
+  </div>
+
+  <h3>学完之后</h3>
+  <ul>
+    <li><strong>读源码</strong>：从 <code>dict.c</code>（哈希表渐进式 rehash）和 <code>t_zset.c</code>（跳表）开始，比看小说有意思。</li>
+    <li><strong>看官方文档</strong>：<code>redis.io/docs/latest</code>，每个命令页都有复杂度标注，选型时非常有用。</li>
+    <li><strong>做压测</strong>：<code>redis-benchmark -q -n 100000 -c 50</code>，亲手感受 QPS 和延迟的关系。</li>
+    <li><strong>追新版本</strong>：Redis 8.x 已经把 JSON、Search、向量检索内置了，AI 场景值得关注。</li>
+  </ul>
+
+  <div class="box tip">
+    <div class="bt">最后一句</div>
+    <p>Redis 的坑几乎都不在"命令不会用"，而在"不知道它会阻塞、不知道它会丢、不知道它满了会怎样"。把第 2 章和第 6 章读三遍，比背一百条命令有用。</p>
+  </div>
+
+  <div class="donebar">
+    <button class="btn" onclick="markDone('c6-4',this)">标记本节完成</button>
+    <div class="pager"><button class="btn" onclick="go('c6-3')">← 上一节</button><button class="btn primary" onclick="go('cheat')">看速查表 →</button></div>
+  </div>
+</section>
+
+<!-- ============ CHEATSHEET ============ -->
+<section class="page" id="cheat" data-ch="附录" data-title="命令速查表">
+  <div class="kicker">附录 A</div>
+  <h2>命令速查表</h2>
+  <p class="lead">建议打印出来贴在显示器旁边。带 ★ 的是必须条件反射的。</p>
+
+  <div class="chips">
+    <span class="chip" onclick="runChip('KEYS *')">KEYS *</span>
+    <span class="chip" onclick="runChip('DBSIZE')">DBSIZE</span>
+    <span class="chip" onclick="runChip('TYPE user:1')">TYPE</span>
+    <span class="chip" onclick="runChip('OBJECT ENCODING user:1')">OBJECT ENCODING</span>
+    <span class="chip" onclick="runChip('FLUSHDB')">FLUSHDB</span>
+  </div>
+  <div class="pg" data-pg="1">
+    <div class="pg-head"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+      <span class="pg-title">redis-cli · 通用命令</span><span class="sp"></span>
+      <button onclick="seedDemo(this)">载入示例数据</button><button onclick="clearOut(this)">清屏</button>
+    </div>
+    <div class="pg-out"></div>
+    <div class="pg-in"><span class="pr">127.0.0.1:6379&gt;</span><input placeholder="试试 KEYS * / TYPE / DBSIZE" spellcheck="false"></div>
+  </div>
+
+  <h3>通用 / Key</h3>
+  <table>
+    <tr><th style="width:250px">命令</th><th>说明</th></tr>
+    <tr><td><code>★ DEL key</code></td><td>删除（同步，大 key 用 UNLINK）</td></tr>
+    <tr><td><code>★ EXISTS key</code></td><td>是否存在，返回 0/1</td></tr>
+    <tr><td><code>★ EXPIRE key 60</code></td><td>设过期秒数</td></tr>
+    <tr><td><code>★ TTL key</code></td><td>剩余秒数，-1 永不过期，-2 不存在</td></tr>
+    <tr><td><code>★ TYPE key</code></td><td>返回 string/hash/list/set/zset</td></tr>
+    <tr><td><code>PERSIST key</code></td><td>去掉过期时间</td></tr>
+    <tr><td><code>RENAME a b</code></td><td>改名</td></tr>
+    <tr><td><code>UNLINK key</code></td><td>异步删除，不阻塞</td></tr>
+    <tr><td><code>SCAN 0 MATCH p* COUNT 100</code></td><td>安全遍历</td></tr>
+    <tr><td><code>DBSIZE</code></td><td>key 总数</td></tr>
+    <tr><td><code>OBJECT ENCODING key</code></td><td>看底层编码（listpack / hashtable / skiplist）</td></tr>
+    <tr><td><code>MEMORY USAGE key</code></td><td>占用字节数</td></tr>
+  </table>
+
+  <h3>String</h3>
+  <table>
+    <tr><th style="width:250px">命令</th><th>说明</th></tr>
+    <tr><td><code>★ SET k v [EX 60] [NX] [XX] [KEEPTTL]</code></td><td>写入，可带过期和存在性条件</td></tr>
+    <tr><td><code>★ GET k</code></td><td>读取</td></tr>
+    <tr><td><code>★ INCR / DECR k</code></td><td>原子加减 1</td></tr>
+    <tr><td><code>INCRBY k 10</code></td><td>原子加 N</td></tr>
+    <tr><td><code>★ MSET k1 v1 k2 v2</code></td><td>批量写</td></tr>
+    <tr><td><code>★ MGET k1 k2</code></td><td>批量读</td></tr>
+    <tr><td><code>SETNX k v</code></td><td>不存在才写（推荐用 SET NX）</td></tr>
+    <tr><td><code>APPEND k s</code></td><td>追加</td></tr>
+    <tr><td><code>STRLEN k</code></td><td>长度</td></tr>
+    <tr><td><code>GETDEL k</code></td><td>读后删（6.2+）</td></tr>
+  </table>
+
+  <h3>Hash</h3>
+  <table>
+    <tr><th style="width:250px">命令</th><th>说明</th></tr>
+    <tr><td><code>★ HSET k f v [f2 v2]</code></td><td>写字段</td></tr>
+    <tr><td><code>★ HGET k f</code></td><td>读字段</td></tr>
+    <tr><td><code>★ HGETALL k</code></td><td>读全部（字段多时慎用）</td></tr>
+    <tr><td><code>HMGET k f1 f2</code></td><td>读多个字段</td></tr>
+    <tr><td><code>HDEL k f</code></td><td>删字段</td></tr>
+    <tr><td><code>★ HINCRBY k f 1</code></td><td>字段原子加</td></tr>
+    <tr><td><code>HKEYS / HVALS / HLEN</code></td><td>字段名 / 值 / 数量</td></tr>
+    <tr><td><code>HEXISTS k f</code></td><td>字段是否存在</td></tr>
+    <tr><td><code>HSCAN k 0 COUNT 100</code></td><td>遍历大 Hash</td></tr>
+  </table>
+
+  <h3>List</h3>
+  <table>
+    <tr><th style="width:250px">命令</th><th>说明</th></tr>
+    <tr><td><code>★ LPUSH / RPUSH k v...</code></td><td>左/右插入，返回新长度</td></tr>
+    <tr><td><code>★ LPOP / RPOP k [n]</code></td><td>左/右弹出</td></tr>
+    <tr><td><code>★ LRANGE k 0 -1</code></td><td>取区间，-1 是最后一个</td></tr>
+    <tr><td><code>★ LLEN k</code></td><td>长度</td></tr>
+    <tr><td><code>BRPOP k 5</code></td><td>阻塞弹出，超时秒数</td></tr>
+    <tr><td><code>LTRIM k 0 99</code></td><td>只保留区间</td></tr>
+    <tr><td><code>LINDEX / LSET</code></td><td>按下标读 / 写</td></tr>
+    <tr><td><code>LREM k 1 v</code></td><td>按值删除</td></tr>
+    <tr><td><code>LMOVE a b LEFT RIGHT</code></td><td>原子搬移</td></tr>
+  </table>
+
+  <h3>Set</h3>
+  <table>
+    <tr><th style="width:250px">命令</th><th>说明</th></tr>
+    <tr><td><code>★ SADD / SREM k m</code></td><td>加/删，返回变动数</td></tr>
+    <tr><td><code>★ SMEMBERS k</code></td><td>全部成员（大集合用 SSCAN）</td></tr>
+    <tr><td><code>★ SISMEMBER k m</code></td><td>是否成员</td></tr>
+    <tr><td><code>★ SCARD k</code></td><td>基数</td></tr>
+    <tr><td><code>★ SINTER / SUNION / SDIFF</code></td><td>交 / 并 / 差</td></tr>
+    <tr><td><code>SPOP k [n]</code></td><td>随机弹出并删除</td></tr>
+    <tr><td><code>SRANDMEMBER k [n]</code></td><td>随机取但不删</td></tr>
+    <tr><td><code>SINTERSTORE dst a b</code></td><td>运算结果存新 key</td></tr>
+  </table>
+
+  <h3>ZSet</h3>
+  <table>
+    <tr><th style="width:250px">命令</th><th>说明</th></tr>
+    <tr><td><code>★ ZADD k score m</code></td><td>加成员（已存在则改分）</td></tr>
+    <tr><td><code>★ ZREVRANGE k 0 9 WITHSCORES</code></td><td>从高到低取前 10</td></tr>
+    <tr><td><code>★ ZRANGE k 0 9</code></td><td>从低到高</td></tr>
+    <tr><td><code>★ ZINCRBY k 1 m</code></td><td>分数原子加</td></tr>
+    <tr><td><code>★ ZSCORE k m</code></td><td>查分数</td></tr>
+    <tr><td><code>ZREVRANK k m</code></td><td>降序名次（0 开始）</td></tr>
+    <tr><td><code>ZRANGEBYSCORE k 80 100</code></td><td>按分数区间查</td></tr>
+    <tr><td><code>ZREM / ZCARD</code></td><td>删成员 / 基数</td></tr>
+  </table>
+
+  <h3>进阶</h3>
+  <table>
+    <tr><th style="width:250px">命令</th><th>说明</th></tr>
+    <tr><td><code>SETBIT k 0 1</code> / <code>BITCOUNT k</code></td><td>位图签到</td></tr>
+    <tr><td><code>PFADD k v</code> / <code>PFCOUNT k</code></td><td>HyperLogLog 去重计数</td></tr>
+    <tr><td><code>GEOADD k lng lat m</code> / <code>GEOSEARCH</code></td><td>地理位置</td></tr>
+    <tr><td><code>XADD / XREADGROUP / XACK</code></td><td>Stream 消息队列</td></tr>
+    <tr><td><code>EVAL script n key... arg...</code></td><td>执行 Lua</td></tr>
+    <tr><td><code>MULTI / EXEC / DISCARD</code></td><td>事务</td></tr>
+    <tr><td><code>SUBSCRIBE / PUBLISH</code></td><td>发布订阅</td></tr>
+    <tr><td><code>INFO / SLOWLOG / CLIENT LIST</code></td><td>运维排查</td></tr>
+  </table>
+
+  <div class="donebar">
+    <div class="pager"><button class="btn" onclick="go('c6-4')">← 上一节</button><button class="btn primary" onclick="go('home')">回到目录 →</button></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+/* ================= 导航与进度 ================= */
+const pages = [...document.querySelectorAll('.page')];
+const nav = document.getElementById('nav');
+const STORE = 'redis-course-progress-v1';
+let done = new Set(JSON.parse(localStorage.getItem(STORE) || '[]'));
+
+function buildNav(){
+  let html = '', lastCh = null;
+  pages.forEach(p=>{
+    if(p.id === 'home') return;
+    const ch = p.dataset.ch;
+    if(ch !== lastCh){ html += `<div class="nav-ch">${ch}</div>`; lastCh = ch; }
+    html += `<a data-id="${p.id}" onclick="go('${p.id}')"><span class="tick">✓</span><span>${p.dataset.title}</span></a>`;
+  });
+  nav.innerHTML = html;
+  refreshNav();
+}
+function refreshNav(){
+  nav.querySelectorAll('a').forEach(a=>{
+    a.classList.toggle('done', done.has(a.dataset.id));
+  });
+  const total = pages.length - 2; /* 去掉首页与附录 */
+  const n = [...done].filter(id=>document.getElementById(id) && id!=='cheat').length;
+  document.getElementById('pFill').style.width = (n/total*100).toFixed(1)+'%';
+  document.getElementById('pTxt').textContent = n + ' / ' + total + ' 节';
+  document.getElementById('pPct').textContent = Math.round(n/total*100) + '%';
+}
+function go(id){
+  pages.forEach(p=>p.classList.toggle('on', p.id===id));
+  nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on', a.dataset.id===id));
+  window.scrollTo({top:0,behavior:'instant'});
+  location.hash = id;
+}
+function markDone(id, btn){
+  if(done.has(id)){ done.delete(id); btn.classList.remove('is-done'); btn.textContent='标记本节完成'; }
+  else { done.add(id); btn.classList.add('is-done'); btn.textContent='✓ 已完成'; }
+  localStorage.setItem(STORE, JSON.stringify([...done]));
+  refreshNav();
+}
+function restoreBtns(){
+  document.querySelectorAll('.donebar .btn').forEach(b=>{
+    const m = b.getAttribute('onclick') || '';
+    const r = m.match(/markDone\('([^']+)'/);
+    if(r && done.has(r[1])){ b.classList.add('is-done'); b.textContent='✓ 已完成'; }
+  });
+}
+
+/* ================= 迷你 Redis 引擎 ================= */
+const DB = new Map();
+function nowMs(){ return Date.now(); }
+function alive(k){
+  const e = DB.get(k);
+  if(!e) return null;
+  if(e.exp && e.exp <= nowMs()){ DB.delete(k); return null; }
+  return e;
+}
+function put(k, type, val, exp){ DB.set(k, {t:type, v:val, exp: exp||null}); }
+const ERR = m => ({type:'error', value:m});
+const OK = () => ({type:'simple', value:'OK'});
+const INT = n => ({type:'int', value:n});
+const NIL = () => ({type:'nil'});
+const BULK = s => ({type:'bulk', value:s});
+const ARR = a => ({type:'array', value:a});
+
+function tokenize(line){
+  const out=[]; let cur='', q=null, has=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(q){
+      if(c===q){ q=null; }
+      else if(c==='\\' && i+1<line.length){ cur+=line[++i]; }
+      else cur+=c;
+    } else if(c==='"'||c==="'"){ q=c; has=true; }
+    else if(/\s/.test(c)){ if(cur||has){ out.push(cur); cur=''; has=false; } }
+    else cur+=c;
+  }
+  if(cur||has) out.push(cur);
+  return out;
+}
+function wrong(cmd){ return ERR(`ERR wrong number of arguments for '${cmd}' command`); }
+function typeErr(){ return ERR('WRONGTYPE Operation against a key holding the wrong kind of value'); }
+function asInt(s){ const n = Number(s); return Number.isInteger(n) ? n : null; }
+
+const CMDS = {
+  /* ---- connection / server ---- */
+  PING(a){ return a.length ? BULK(a[0]) : ({type:'simple',value:'PONG'}); },
+  ECHO(a){ return BULK(a.join(' ')); },
+  SELECT(a){ return OK(); },
+  DBSIZE(){ for(const k of [...DB.keys()]) alive(k); return INT(DB.size); },
+  FLUSHDB(){ DB.clear(); return OK(); },
+  KEYS(a){
+    const pat = a[0] || '*';
+    const re = new RegExp('^' + pat.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.') + '$');
+    const out=[];
+    for(const k of [...DB.keys()]) if(alive(k) && re.test(k)) out.push(k);
+    return ARR(out.sort());
+  },
+  TYPE(a){ const e = alive(a[0]); return ({type:'simple', value: e ? e.t : 'none'}); },
+  EXISTS(a){ let n=0; a.forEach(k=>{ if(alive(k)) n++; }); return INT(n); },
+  DEL(a){ let n=0; a.forEach(k=>{ if(alive(k)){ DB.delete(k); n++; } }); return INT(n); },
+  UNLINK(a){ return CMDS.DEL(a); },
+  EXPIRE(a){
+    const e = alive(a[0]); if(!e) return INT(0);
+    const s = asInt(a[1]); if(s===null) return ERR('ERR value is not an integer or out of range');
+    e.exp = nowMs() + s*1000; return INT(1);
+  },
+  PEXPIRE(a){
+    const e = alive(a[0]); if(!e) return INT(0);
+    e.exp = nowMs() + Number(a[1]); return INT(1);
+  },
+  TTL(a){
+    const e = alive(a[0]); if(!e) return INT(-2);
+    if(!e.exp) return INT(-1);
+    return INT(Math.max(0, Math.ceil((e.exp - nowMs())/1000)));
+  },
+  PTTL(a){
+    const e = alive(a[0]); if(!e) return INT(-2);
+    if(!e.exp) return INT(-1);
+    return INT(Math.max(0, e.exp - nowMs()));
+  },
+  PERSIST(a){
+    const e = alive(a[0]); if(!e) return INT(0);
+    if(!e.exp) return INT(0);
+    e.exp = null; return INT(1);
+  },
+  RENAME(a){
+    const e = alive(a[0]); if(!e) return ERR('ERR no such key');
+    DB.set(a[1], e); DB.delete(a[0]); return OK();
+  },
+  OBJECT(a){
+    const e = alive(a[1]);
+    if(!e) return ERR('ERR no such key');
+    if((a[0]||'').toUpperCase() !== 'ENCODING') return ERR('ERR syntax error');
+    const enc = {string:'embstr', hash:'listpack', list:'quicklist', set:'intset', zset:'listpack'};
+    return BULK(enc[e.t] || 'raw');
+  },
+  MEMORY(a){
+    const e = alive(a[1]); if(!e) return NIL();
+    const extra = e.t==='string' ? e.v.length : JSON.stringify([...e.v]).length;
+    return INT(56 + a[1].length + extra);
+  },
+
+  /* ---- string ---- */
+  SET(a){
+    if(a.length < 2) return wrong('set');
+    const k=a[0], v=a[1]; let exp=null, nx=false, xx=false, keepttl=false;
+    for(let i=2;i<a.length;i++){
+      const o=(a[i]||'').toUpperCase();
+      if(o==='EX'){ const n=asInt(a[++i]); if(n===null) return ERR('ERR invalid expire time'); exp=nowMs()+n*1000; }
+      else if(o==='PX'){ const n=asInt(a[++i]); if(n===null) return ERR('ERR invalid expire time'); exp=nowMs()+n; }
+      else if(o==='NX') nx=true;
+      else if(o==='XX') xx=true;
+      else if(o==='KEEPTTL') keepttl=true;
+      else return ERR('ERR syntax error');
+    }
+    const cur = alive(k);
+    if(nx && cur) return NIL();
+    if(xx && !cur) return NIL();
+    let finalExp = exp;
+    if(keepttl && cur) finalExp = cur.exp;
+    put(k,'string',String(v),finalExp);
+    return OK();
+  },
+  GET(a){ const e=alive(a[0]); if(!e) return NIL(); if(e.t!=='string') return typeErr(); return BULK(e.v); },
+  GETSET(a){ const e=alive(a[0]); const old = e && e.t==='string' ? e.v : null; put(a[0],'string',a[1],null); return old===null?NIL():BULK(old); },
+  GETDEL(a){ const e=alive(a[0]); if(!e) return NIL(); if(e.t!=='string') return typeErr(); DB.delete(a[0]); return BULK(e.v); },
+  SETNX(a){ if(alive(a[0])) return INT(0); put(a[0],'string',a[1],null); return INT(1); },
+  SETEX(a){ put(a[0],'string',a[2], nowMs()+Number(a[1])*1000); return OK(); },
+  MSET(a){
+    if(a.length%2) return wrong('mset');
+    for(let i=0;i<a.length;i+=2) put(a[i],'string',a[i+1],null);
+    return OK();
+  },
+  MGET(a){ return ARR(a.map(k=>{ const e=alive(k); return e && e.t==='string' ? e.v : null; })); },
+  INCR(a){ return CMDS.INCRBY([a[0],'1']); },
+  DECR(a){ return CMDS.INCRBY([a[0],'-1']); },
+  INCRBY(a){
+    const e = alive(a[0]);
+    const step = asInt(a[1]); if(step===null) return ERR('ERR value is not an integer or out of range');
+    if(e && e.t!=='string') return typeErr();
+    const cur = e ? asInt(e.v) : 0;
+    if(cur===null) return ERR('ERR value is not an integer or out of range');
+    const nv = cur + step;
+    put(a[0],'string',String(nv), e?e.exp:null);
+    return INT(nv);
+  },
+  INCRBYFLOAT(a){
+    const e = alive(a[0]); const cur = e ? Number(e.v) : 0;
+    const nv = (cur + Number(a[1])).toFixed(2).replace(/\.00$/,'');
+    put(a[0],'string',String(nv), e?e.exp:null);
+    return BULK(String(nv));
+  },
+  APPEND(a){
+    const e = alive(a[0]);
+    if(e && e.t!=='string') return typeErr();
+    const nv = (e ? e.v : '') + a[1];
+    put(a[0],'string',nv, e?e.exp:null);
+    return INT(nv.length);
+  },
+  STRLEN(a){ const e=alive(a[0]); if(!e) return INT(0); if(e.t!=='string') return typeErr(); return INT(e.v.length); },
+  GETRANGE(a){
+    const e = alive(a[0]); if(!e) return BULK('');
+    let s = asInt(a[1]), en = asInt(a[2]);
+    if(s<0) s = e.v.length + s;
+    if(en<0) en = e.v.length + en;
+    return BULK(e.v.slice(Math.max(0,s), en+1));
+  },
+  SETRANGE(a){
+    const e = alive(a[0]); let base = e ? e.v : '';
+    const off = asInt(a[1]);
+    base = base.padEnd(off, '\0').slice(0,off) + a[2] + base.slice(off + a[2].length);
+    put(a[0],'string',base, e?e.exp:null);
+    return INT(base.length);
+  },
+
+  /* ---- hash ---- */
+  HSET(a){
+    if(a.length<3 || (a.length-1)%2) return wrong('hset');
+    let e = alive(a[0]);
+    if(e && e.t!=='hash') return typeErr();
+    if(!e){ e={t:'hash',v:new Map(),exp:null}; DB.set(a[0],e); }
+    let added=0;
+    for(let i=1;i<a.length;i+=2){ if(!e.v.has(a[i])) added++; e.v.set(a[i],a[i+1]); }
+    return INT(added);
+  },
+  HMSET(a){ const r = CMDS.HSET(a); return r.type==='error'?r:OK(); },
+  HGET(a){
+    const e = alive(a[0]); if(!e) return NIL();
+    if(e.t!=='hash') return typeErr();
+    const v = e.v.get(a[1]);
+    return v===undefined?NIL():BULK(v);
+  },
+  HMGET(a){
+    const e = alive(a[0]);
+    return ARR(a.slice(1).map(f=>{ if(!e) return null; if(e.t!=='hash') return null; const v=e.v.get(f); return v===undefined?null:v; }));
+  },
+  HGETALL(a){
+    const e = alive(a[0]); if(!e) return ARR([]);
+    if(e.t!=='hash') return typeErr();
+    const out=[]; e.v.forEach((v,k)=>{ out.push(k,v); });
+    return ARR(out);
+  },
+  HDEL(a){
+    const e = alive(a[0]); if(!e) return INT(0);
+    if(e.t!=='hash') return typeErr();
+    let n=0; a.slice(1).forEach(f=>{ if(e.v.delete(f)) n++; });
+    if(e.v.size===0) DB.delete(a[0]);
+    return INT(n);
+  },
+  HEXISTS(a){ const e=alive(a[0]); if(!e) return INT(0); if(e.t!=='hash') return typeErr(); return INT(e.v.has(a[1])?1:0); },
+  HKEYS(a){ const e=alive(a[0]); if(!e) return ARR([]); if(e.t!=='hash') return typeErr(); return ARR([...e.v.keys()]); },
+  HVALS(a){ const e=alive(a[0]); if(!e) return ARR([]); if(e.t!=='hash') return typeErr(); return ARR([...e.v.values()]); },
+  HLEN(a){ const e=alive(a[0]); if(!e) return INT(0); if(e.t!=='hash') return typeErr(); return INT(e.v.size); },
+  HINCRBY(a){
+    const e = alive(a[0]); let m = new Map(), exp=null;
+    if(e){ if(e.t!=='hash') return typeErr(); m = e.v; exp = e.exp; }
+    const cur = asInt(m.get(a[1]) || '0');
+    if(cur===null) return ERR('ERR hash value is not an integer');
+    const nv = cur + Number(a[2]);
+    m.set(a[1], String(nv));
+    DB.set(a[0], {t:'hash', v:m, exp});
+    return INT(nv);
+  },
+
+  /* ---- list ---- */
+  LPUSH(a){ return CMDS._push(a, true); },
+  RPUSH(a){ return CMDS._push(a, false); },
+  _push(a, left){
+    let e = alive(a[0]);
+    if(e && e.t!=='list') return typeErr();
+    if(!e){ e={t:'list',v:[],exp:null}; DB.set(a[0],e); }
+    const vals = a.slice(1);
+    if(left) vals.forEach(v=>e.v.unshift(v));
+    else vals.forEach(v=>e.v.push(v));
+    return INT(e.v.length);
+  },
+  LPOP(a){ return CMDS._pop(a, true); },
+  RPOP(a){ return CMDS._pop(a, false); },
+  _pop(a, left){
+    const e = alive(a[0]); if(!e) return NIL();
+    if(e.t!=='list') return typeErr();
+    const n = a[1] ? Number(a[1]) : 1;
+    if(n===1){ const v = left ? e.v.shift() : e.v.pop(); if(e.v.length===0) DB.delete(a[0]); return v===undefined?NIL():BULK(v); }
+    const out=[]; for(let i=0;i<n && e.v.length;i++) out.push(left?e.v.shift():e.v.pop());
+    if(e.v.length===0) DB.delete(a[0]);
+    return ARR(out);
+  },
+  LLEN(a){ const e=alive(a[0]); if(!e) return INT(0); if(e.t!=='list') return typeErr(); return INT(e.v.length); },
+  LRANGE(a){
+    const e = alive(a[0]); if(!e) return ARR([]);
+    if(e.t!=='list') return typeErr();
+    let s=asInt(a[1]), en=asInt(a[2]);
+    if(s<0) s = e.v.length + s;
+    if(en<0) en = e.v.length + en;
+    return ARR(e.v.slice(Math.max(0,s), en+1));
+  },
+  LINDEX(a){
+    const e=alive(a[0]); if(!e) return NIL();
+    if(e.t!=='list') return typeErr();
+    let i=asInt(a[1]); if(i<0) i=e.v.length+i;
+    return e.v[i]===undefined?NIL():BULK(e.v[i]);
+  },
+  LSET(a){
+    const e=alive(a[0]); if(!e) return ERR('ERR no such key');
+    if(e.t!=='list') return typeErr();
+    let i=asInt(a[1]); if(i<0) i=e.v.length+i;
+    if(i<0||i>=e.v.length) return ERR('ERR index out of range');
+    e.v[i]=a[2]; return OK();
+  },
+  LTRIM(a){
+    const e=alive(a[0]); if(!e) return OK();
+    if(e.t!=='list') return typeErr();
+    let s=asInt(a[1]), en=asInt(a[2]);
+    if(s<0) s=e.v.length+s;
+    if(en<0) en=e.v.length+en;
+    e.v = e.v.slice(Math.max(0,s), en+1);
+    if(e.v.length===0) DB.delete(a[0]);
+    return OK();
+  },
+  LREM(a){
+    const e=alive(a[0]); if(!e) return INT(0);
+    if(e.t!=='list') return typeErr();
+    const cnt=asInt(a[1]), v=a[2];
+    let removed=0;
+    if(cnt===0){ e.v = e.v.filter(x=>{ if(x===v){removed++;return false;} return true; }); }
+    else if(cnt>0){ for(let i=0;i<e.v.length && removed<cnt;i++){ if(e.v[i]===v){ e.v.splice(i,1); removed++; i--; } } }
+    else { for(let i=e.v.length-1;i>=0 && removed<-cnt;i--){ if(e.v[i]===v){ e.v.splice(i,1); removed++; } } }
+    if(e.v.length===0) DB.delete(a[0]);
+    return INT(removed);
+  },
+
+  /* ---- set ---- */
+  SADD(a){
+    let e = alive(a[0]);
+    if(e && e.t!=='set') return typeErr();
+    if(!e){ e={t:'set',v:new Set(),exp:null}; DB.set(a[0],e); }
+    let n=0; a.slice(1).forEach(m=>{ if(!e.v.has(m)){ e.v.add(m); n++; } });
+    return INT(n);
+  },
+  SREM(a){
+    const e = alive(a[0]); if(!e) return INT(0);
+    if(e.t!=='set') return typeErr();
+    let n=0; a.slice(1).forEach(m=>{ if(e.v.delete(m)) n++; });
+    if(e.v.size===0) DB.delete(a[0]);
+    return INT(n);
+  },
+  SMEMBERS(a){ const e=alive(a[0]); if(!e) return ARR([]); if(e.t!=='set') return typeErr(); return ARR([...e.v]); },
+  SISMEMBER(a){ const e=alive(a[0]); if(!e) return INT(0); if(e.t!=='set') return typeErr(); return INT(e.v.has(a[1])?1:0); },
+  SMISMEMBER(a){ const e=alive(a[0]); return ARR(a.slice(1).map(m=> (e && e.t==='set' && e.v.has(m)) ? 1 : 0)); },
+  SCARD(a){ const e=alive(a[0]); if(!e) return INT(0); if(e.t!=='set') return typeErr(); return INT(e.v.size); },
+  SPOP(a){
+    const e = alive(a[0]); if(!e) return NIL();
+    if(e.t!=='set') return typeErr();
+    const arr=[...e.v]; const n = a[1]?Number(a[1]):1;
+    const out=[];
+    for(let i=0;i<n && arr.length;i++){ const j=Math.floor(Math.random()*arr.length); out.push(arr.splice(j,1)[0]); }
+    out.forEach(m=>e.v.delete(m));
+    if(e.v.size===0) DB.delete(a[0]);
+    return a[1] ? ARR(out) : (out[0]===undefined?NIL():BULK(out[0]));
+  },
+  SRANDMEMBER(a){
+    const e = alive(a[0]); if(!e) return NIL();
+    if(e.t!=='set') return typeErr();
+    const arr=[...e.v]; const n=a[1]?Number(a[1]):1; const out=[];
+    for(let i=0;i<n && arr.length;i++) out.push(arr[Math.floor(Math.random()*arr.length)]);
+    return a[1]?ARR(out):BULK(out[0]);
+  },
+  _setop(a, fn){
+    const sets = a.map(k=>{ const e=alive(k); return e && e.t==='set' ? e.v : new Set(); });
+    let res = new Set(sets[0] || []);
+    sets.slice(1).forEach(s=>{ res = fn(res,s); });
+    return ARR([...res]);
+  },
+  SINTER(a){ return CMDS._setop(a,(x,y)=>new Set([...x].filter(v=>y.has(v)))); },
+  SUNION(a){ return CMDS._setop(a,(x,y)=>new Set([...x,...y])); },
+  SDIFF(a){ return CMDS._setop(a,(x,y)=>new Set([...x].filter(v=>!y.has(v)))); },
+  SINTERSTORE(a){
+    const r = CMDS.SINTER(a.slice(1));
+    const s = new Set(r.value);
+    DB.set(a[0], {t:'set', v:s, exp:null});
+    return INT(s.size);
+  },
+
+  /* ---- zset ---- */
+  ZADD(a){
+    let i=1, nx=false, xx=false;
+    while(i<a.length && /^(NX|XX|GT|LT|CH)$/i.test(a[i])){ const o=a[i].toUpperCase(); if(o==='NX')nx=true; if(o==='XX')xx=true; i++; }
+    if((a.length-i)%2) return wrong('zadd');
+    let e = alive(a[0]);
+    if(e && e.t!=='zset') return typeErr();
+    if(!e){ e={t:'zset',v:new Map(),exp:null}; DB.set(a[0],e); }
+    let added=0, changed=0;
+    for(let j=i;j<a.length;j+=2){
+      const score = Number(a[j]), m = a[j+1];
+      if(Number.isNaN(score)) return ERR('ERR value is not a valid float');
+      const has = e.v.has(m);
+      if(nx && has) continue;
+      if(xx && !has) continue;
+      if(!has) added++;
+      if(!has || e.v.get(m) !== score) changed++;
+      e.v.set(m, score);
+    }
+    return INT(added);
+  },
+  ZSCORE(a){
+    const e = alive(a[0]); if(!e) return NIL();
+    if(e.t!=='zset') return typeErr();
+    const s = e.v.get(a[1]);
+    return s===undefined?NIL():BULK(String(s));
+  },
+  ZINCRBY(a){
+    const e0 = alive(a[0]);
+    if(e0 && e0.t!=='zset') return typeErr();
+    const e = e0 || {t:'zset',v:new Map(),exp:null};
+    const cur = e.v.get(a[2]) || 0;
+    const nv = cur + Number(a[1]);
+    e.v.set(a[2], nv);
+    DB.set(a[0], e);
+    return BULK(String(nv));
+  },
+  ZCARD(a){ const e=alive(a[0]); if(!e) return INT(0); if(e.t!=='zset') return typeErr(); return INT(e.v.size); },
+  ZREM(a){
+    const e = alive(a[0]); if(!e) return INT(0);
+    if(e.t!=='zset') return typeErr();
+    let n=0; a.slice(1).forEach(m=>{ if(e.v.delete(m)) n++; });
+    if(e.v.size===0) DB.delete(a[0]);
+    return INT(n);
+  },
+  _sorted(e){ return [...e.v.entries()].sort((x,y)=> x[1]-y[1] || (x[0]<y[0]?-1:1)); },
+  ZRANGE(a){
+    const e = alive(a[0]); if(!e) return ARR([]);
+    if(e.t!=='zset') return typeErr();
+    let arr = CMDS._sorted(e);
+    const rev = a.some(x=>String(x).toUpperCase()==='REV');
+    const withScores = a.some(x=>String(x).toUpperCase()==='WITHSCORES');
+    if(rev) arr.reverse();
+    let s=asInt(a[1]), en=asInt(a[2]);
+    if(s<0) s=arr.length+s;
+    if(en<0) en=arr.length+en;
+    arr = arr.slice(Math.max(0,s), en+1);
+    return ARR(withScores ? arr.flatMap(([m,sc])=>[m,String(sc)]) : arr.map(x=>x[0]));
+  },
+  ZREVRANGE(a){ return CMDS.ZRANGE([a[0],a[1],a[2],'REV', ...a.slice(3)]); },
+  ZRANK(a){ return CMDS._rank(a,false); },
+  ZREVRANK(a){ return CMDS._rank(a,true); },
+  _rank(a, rev){
+    const e = alive(a[0]); if(!e) return NIL();
+    if(e.t!=='zset') return typeErr();
+    let arr = CMDS._sorted(e).map(x=>x[0]);
+    if(rev) arr.reverse();
+    const i = arr.indexOf(a[1]);
+    return i<0?NIL():INT(i);
+  },
+  ZRANGEBYSCORE(a){
+    const e = alive(a[0]); if(!e) return ARR([]);
+    if(e.t!=='zset') return typeErr();
+    const min = a[1]==='-inf' ? -Infinity : Number(a[1]);
+    const max = a[2]==='+inf' ? Infinity : Number(a[2]);
+    let arr = CMDS._sorted(e).filter(([m,s])=> s>=min && s<=max);
+    const withScores = a.some(x=>String(x).toUpperCase()==='WITHSCORES');
+    return ARR(withScores ? arr.flatMap(([m,s])=>[m,String(s)]) : arr.map(x=>x[0]));
+  },
+
+  /* ---- misc ---- */
+  MULTI(){ return OK(); },
+  EXEC(){ return ARR([]); },
+  DISCARD(){ return OK(); },
+  INFO(){
+    return BULK(`# Server\nredis_version:8.12.0-mock\n# Clients\nconnected_clients:1\n# Memory\nused_memory_human:1.00M\n# Keyspace\ndb0:keys=${DB.size}`);
+  },
+  COMMAND(){ return ARR([]); },
+  HELP(){ return ARR(['内置练习台支持：String / Hash / List / Set / ZSet + 过期时间','输入 HELP 之外的任意已支持命令，未知命令会提示错误']); }
+};
+
+function execute(line){
+  const parts = tokenize(line.trim());
+  if(!parts.length) return null;
+  const name = parts[0].toUpperCase();
+  const fn = CMDS[name];
+  if(!fn) return ERR(`ERR unknown command '${parts[0]}', with args beginning with: ${parts.slice(1).map(x=>`'${x}'`).join(' ')}`);
+  try{
+    const r = fn(parts.slice(1));
+    return r || OK();
+  }catch(err){
+    return ERR('ERR ' + err.message);
+  }
+}
+
+/* ---- 渲染 ---- */
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function renderReply(r, indent){
+  indent = indent || '';
+  if(r.type==='simple') return `<span class="str">${esc(r.value)}</span>`;
+  if(r.type==='bulk') return `<span class="str">"${esc(r.value)}"</span>`;
+  if(r.type==='int') return `<span class="int">(integer) ${r.value}</span>`;
+  if(r.type==='nil') return `<span class="nil">(nil)</span>`;
+  if(r.type==='error') return `<span class="err">(error) ${esc(r.value.replace(/^ERR /,''))}</span>`;
+  if(r.type==='array'){
+    if(!r.value.length) return `<span class="nil">(empty array)</span>`;
+    return r.value.map((v,i)=>{
+      const body = v===null ? '<span class="nil">(nil)</span>' : `<span class="str">"${esc(v)}"</span>`;
+      return `<div>${indent}${i+1}) ${body}</div>`;
+    }).join('');
+  }
+  return '';
+}
+
+function pushOut(html){
+  const out = document.querySelector('.page.on .pg-out') || document.querySelector('.pg-out');
+  if(!out) return;
+  out.insertAdjacentHTML('beforeend', html);
+  out.scrollTop = out.scrollHeight;
+}
+
+let history = [], hIdx = -1;
+
+function runLine(line){
+  line = line.trim();
+  if(!line) return;
+  history.push(line); hIdx = history.length;
+  const out = document.querySelector('.page.on .pg-out');
+  if(!out) return;
+  out.insertAdjacentHTML('beforeend', `<div class="cmd"><span class="pr">127.0.0.1:6379&gt;</span> ${esc(line)}</div>`);
+  const r = execute(line);
+  if(r) out.insertAdjacentHTML('beforeend', `<div>${renderReply(r)}</div>`);
+  out.scrollTop = out.scrollHeight;
+}
+
+function runChip(cmd){
+  const page = document.querySelector('.page.on');
+  if(!page || !page.querySelector('.pg')){ go('c0-3'); }
+  setTimeout(()=>{
+    const input = document.querySelector('.page.on .pg-in input');
+    if(input){ input.value = cmd; input.focus(); }
+    runLine(cmd);
+    const i2 = document.querySelector('.page.on .pg-in input');
+    if(i2) i2.value = '';
+  }, 60);
+}
+
+const SEED = [
+  'SET user:1:name 小明',
+  'SET user:1:email ming@example.com',
+  'HSET user:1 name 小明 age 18 city 深圳',
+  'HSET cart:1001 2001 2 2002 1',
+  'RPUSH queue:mail job1 job2 job3',
+  'SADD tag:post:1 redis db cache',
+  'SADD tag:post:2 redis queue',
+  'ZADD rank 98 小明 87 小红 76 小刚 92 小美',
+  'SET code:888 123456 EX 300'
+];
+function seedDemo(btn){
+  SEED.forEach(c=>execute(c));
+  const out = btn.closest('.pg').querySelector('.pg-out');
+  out.innerHTML = '<div class="hint"># 已载入示例数据：user:1 / cart:1001 / queue:mail / tag:post:1 / tag:post:2 / rank / code:888</div>';
+  out.insertAdjacentHTML('beforeend', '<div class="hint"># 试着敲：HGETALL user:1  ·  LRANGE queue:mail 0 -1  ·  ZREVRANGE rank 0 2 WITHSCORES</div>');
+  out.scrollTop = out.scrollHeight;
+}
+function clearOut(btn){
+  btn.closest('.pg').querySelector('.pg-out').innerHTML = '';
+}
+
+/* 初始化所有练习台 */
+document.querySelectorAll('.pg').forEach(pg=>{
+  const input = pg.querySelector('input');
+  input.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){
+      runLine(input.value);
+      input.value='';
+    } else if(e.key==='ArrowUp'){
+      e.preventDefault();
+      if(hIdx>0){ hIdx--; input.value = history[hIdx]; }
+    } else if(e.key==='ArrowDown'){
+      e.preventDefault();
+      if(hIdx < history.length-1){ hIdx++; input.value = history[hIdx]; } else { hIdx = history.length; input.value=''; }
+    }
+  });
+  pg.querySelector('.pg-out').insertAdjacentHTML('beforeend',
+    '<div class="hint"># 内置 Redis 模拟器，支持 String/Hash/List/Set/ZSet 与过期。</div>' +
+    '<div class="hint"># 点右上角「载入示例数据」，再敲 KEYS * 看看有什么。</div>');
+});
+
+/* 代码复制按钮 */
+document.querySelectorAll('pre').forEach(pre=>{
+  const wrap = document.createElement('div');
+  wrap.className = 'codewrap';
+  pre.parentNode.insertBefore(wrap, pre);
+  wrap.appendChild(pre);
+  const btn = document.createElement('button');
+  btn.className = 'copy'; btn.textContent = 'COPY';
+  btn.onclick = ()=>{
+    navigator.clipboard.writeText(pre.innerText).then(()=>{
+      btn.textContent='COPIED'; btn.classList.add('ok');
+      setTimeout(()=>{ btn.textContent='COPY'; btn.classList.remove('ok'); }, 1400);
+    });
+  };
+  wrap.appendChild(btn);
+});
+
+/* 启动 */
+buildNav();
+restoreBtns();
+const hash = location.hash.replace('#','');
+if(hash && document.getElementById(hash)) go(hash);
+</script>
+</body>
+</html>
